@@ -84,6 +84,17 @@ Détail canonique : firmware `docs/ECOSYSTEME-GAULIX.md`.
 
 > **État code Android** : aligné protocole **v1.11** (nº d’alerte, multi-entités, T1–T10, `#tagset`, `#fin N`).
 
+## Matériels firmware (connexion USB / BLE)
+
+| Matériel | Env | Usage côté app |
+|:---------|:----|:---------------|
+| Seeed Wio Tracker L1 Pro | `seeed_wio_tracker_L1` | Paramétrer le Bipper + envoi alerte |
+| Elecrow ThinkNode M1 | `thinknode_m1` | Idem |
+| Elecrow ThinkNode M2 | `thinknode_m2` | Idem |
+| Seeed XIAO ESP32-S3 + Wio-SX1262 | `seeed-xiao-s3-gaulix` | Radio **PC crise** (coordinateur) — envoi alerte |
+
+Détection HW pager : `SEEED_WIO_TRACKER_L1` / `_EINK` / `THINKNODE_M1` / `THINKNODE_M2` (`isBipperHardwareModelName`).
+
 ---
 
 ## Build APK (debug fdroid)

@@ -8,7 +8,7 @@ Fork **Gaulix** de [Meshtastic-Android](https://github.com/meshtastic/Meshtastic
 | Doc | Contenu |
 |:----|:--------|
 | **[docs/BIPPER-ANDROID.md](docs/BIPPER-ANDROID.md)** | Fonctions Gaulix, protocole, build APK, accès alerte global |
-| Firmware | [F4EED/Bipper_L1Pro](https://github.com/F4EED/Bipper_L1Pro) — `docs/BIPPER1.md` (v1.11.0+) |
+| Firmware | [F4EED/Bipper_L1Pro](https://github.com/F4EED/Bipper_L1Pro) — `docs/BIPPER1.md` (v1.11.0+ · L1 · M1 · M2 · XIAO PC crise) |
 | Client web | [F4EED/client_web_MT_bipper](https://github.com/F4EED/client_web_MT_bipper) — `docs/BIPPER-WEB.md` |
 
 ---
