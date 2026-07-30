@@ -5,7 +5,7 @@
 | **Dépôt** | [F4EED/bipper_android](https://github.com/F4EED/bipper_android) |
 | **Base** | Fork [meshtastic/Meshtastic-Android](https://github.com/meshtastic/Meshtastic-Android) (KMP) |
 | **Nom affiché** | **Gaulix_bipper** |
-| **Firmware cible** | Gaulix Bipper **v1.11.0+** (L1 Pro · ThinkNode M1 · ThinkNode M2) |
+| **Firmware cible** | Gaulix Bipper **v1.11.0+** (L1 Pro · ThinkNode M1/M2 · PC crise XIAO S3+SX1262) |
 | **Chemin local** | `C:\bipper_android` |
 | **Écosystème** | Voir firmware [`docs/ECOSYSTEME-GAULIX.md`](https://github.com/F4EED/Bipper_L1Pro/blob/develop/docs/ECOSYSTEME-GAULIX.md) |
 
