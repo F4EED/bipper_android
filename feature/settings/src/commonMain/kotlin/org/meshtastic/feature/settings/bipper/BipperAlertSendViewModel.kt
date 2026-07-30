@@ -26,6 +26,7 @@ import org.koin.core.annotation.KoinViewModel
 import org.meshtastic.core.domain.bipper.PagerAlertKind
 import org.meshtastic.core.domain.bipper.PagerAlertPayload
 import org.meshtastic.core.domain.bipper.formatPagerAlertCommand
+import org.meshtastic.core.domain.bipper.parseAffiliationInput
 import org.meshtastic.core.model.ConnectionState
 import org.meshtastic.core.model.ContactKey
 import org.meshtastic.core.model.Node
@@ -53,6 +54,7 @@ enum class BipperDestMode {
 
 data class BipperAlertSendUiState(
     val kind: PagerAlertKind = PagerAlertKind.ALERTE,
+    val alertIdText: String = "",
     val text: String = "",
     val affiliation: String = "",
     val destMode: BipperDestMode = BipperDestMode.ALERTE_CHANNEL,
@@ -63,14 +65,17 @@ data class BipperAlertSendUiState(
     val busy: Boolean = false,
 ) {
     val preview: String
-        get() =
-            formatPagerAlertCommand(
+        get() {
+            val parsedId = alertIdText.trim().toUIntOrNull()
+            return formatPagerAlertCommand(
                 PagerAlertPayload(
                     kind = kind,
+                    alertId = parsedId?.takeIf { it > 0u },
                     text = if (kind == PagerAlertKind.FIN) "" else text,
-                    affiliation = affiliation,
+                    affiliations = parseAffiliationInput(affiliation),
                 ),
             )
+        }
 }
 
 @KoinViewModel
@@ -113,6 +118,10 @@ class BipperAlertSendViewModel(
 
     fun setKind(value: PagerAlertKind) {
         formState.update { it.copy(kind = value) }
+    }
+
+    fun setAlertIdText(value: String) {
+        formState.update { it.copy(alertIdText = value.filter { ch -> ch.isDigit() }.take(10)) }
     }
 
     fun setText(value: String) {

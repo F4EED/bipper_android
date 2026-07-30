@@ -5,7 +5,8 @@ plus **Gaulix Bipper** product notes for this fork.
 
 | Doc | Audience |
 |:----|:---------|
-| **[BIPPER-ANDROID.md](BIPPER-ANDROID.md)** | Gaulix_bipper — alertes, config pager, build |
+| **[BIPPER-ANDROID.md](BIPPER-ANDROID.md)** | Gaulix_bipper — alertes v1.11, T1–T10, config pager, build |
+| Firmware [`ECOSYSTEME-GAULIX.md`](https://github.com/F4EED/Bipper_L1Pro/blob/develop/docs/ECOSYSTEME-GAULIX.md) | Vue d’ensemble firmware + web + Android |
 | `en/user/`, `en/developer/` | Guides Meshtastic upstream (in-app + GitHub Pages) |
 
 It serves three consumers:

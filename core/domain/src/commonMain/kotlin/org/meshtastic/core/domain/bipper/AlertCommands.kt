@@ -25,31 +25,67 @@ enum class PagerAlertKind(val wire: String) {
     FIN("fin"),
 }
 
-data class PagerAlertPayload(val kind: PagerAlertKind, val text: String = "", val affiliation: String = "")
+/**
+ * @param alertId optional alert number (firmware v1.11+)
+ * @param affiliations entity tags matched against T1–T10 (OR). Empty = all bippers.
+ * @param affiliation legacy single tag; used if [affiliations] is empty.
+ */
+data class PagerAlertPayload(
+    val kind: PagerAlertKind,
+    val alertId: UInt? = null,
+    val text: String = "",
+    val affiliations: List<String> = emptyList(),
+    val affiliation: String = "",
+)
 
-/** Build wire text: `#alerte <texte> #appartenance` */
+/** Parse free-text affiliation field: `SDIS42, test #DEPT42` → list */
+fun parseAffiliationInput(raw: String): List<String> =
+    raw
+        .split(Regex("[\\s,;]+"))
+        .map { it.trim().removePrefix("#") }
+        .filter { it.isNotEmpty() }
+
+private fun PagerAlertPayload.normalizedAffiliations(): List<String> {
+    val fromList =
+        affiliations.map { it.trim().removePrefix("#").replace(Regex("\\s+"), "") }.filter { it.isNotEmpty() }
+    if (fromList.isNotEmpty()) {
+        return fromList
+    }
+    val single = affiliation.trim().removePrefix("#").replace(Regex("\\s+"), "")
+    return if (single.isNotEmpty()) listOf(single) else emptyList()
+}
+
+/** Build wire text: `#alerte [N] <texte> [#entité…]` */
 fun formatPagerAlertCommand(payload: PagerAlertPayload): String {
     val text = payload.text.trim().replace(Regex("\\s+"), " ")
-    val affiliation = payload.affiliation.trim().removePrefix("#").replace(Regex("\\s+"), "")
+    val affiliations = payload.normalizedAffiliations()
+    val alertId = payload.alertId?.takeIf { it > 0u }
 
     if (payload.kind == PagerAlertKind.FIN) {
-        return if (affiliation.isNotEmpty()) "#fin #$affiliation" else "#fin"
+        val parts = mutableListOf("#fin")
+        if (alertId != null) {
+            parts.add(alertId.toString())
+        }
+        affiliations.forEach { parts.add("#$it") }
+        return parts.joinToString(" ")
     }
 
     val parts = mutableListOf("#${payload.kind.wire}")
+    if (alertId != null) {
+        parts.add(alertId.toString())
+    }
     if (text.isNotEmpty()) {
         parts.add(text)
     }
-    if (affiliation.isNotEmpty()) {
-        parts.add("#$affiliation")
-    }
+    affiliations.forEach { parts.add("#$it") }
     return parts.joinToString(" ")
 }
 
 fun parsePagerAlertCommand(raw: String): PagerAlertPayload? {
     val trimmed = raw.trim().replace(Regex("\\s+"), " ")
-    val match = Regex("^#(alerte|secours|vigilance|info|fin)(?:\\s+(.*))?$", RegexOption.IGNORE_CASE).matchEntire(trimmed)
-        ?: return null
+    val match =
+        Regex("^#(alerte|secours|vigilance|info|fin)(?:\\s+(.*))?$", RegexOption.IGNORE_CASE).matchEntire(trimmed)
+            ?: return null
     val kindWire = match.groupValues[1].lowercase()
     val kind = PagerAlertKind.entries.first { it.wire == kindWire }
     val rest = match.groupValues.getOrElse(2) { "" }.trim()
@@ -57,14 +93,28 @@ fun parsePagerAlertCommand(raw: String): PagerAlertPayload? {
         return PagerAlertPayload(kind = kind)
     }
 
-    val tokens = rest.split(" ")
-    val last = tokens.lastOrNull().orEmpty()
-    if (last.startsWith("#") && last.length > 1) {
-        return PagerAlertPayload(
-            kind = kind,
-            text = tokens.dropLast(1).joinToString(" "),
-            affiliation = last.removePrefix("#"),
-        )
+    val tokens = rest.split(" ").toMutableList()
+    var alertId: UInt? = null
+    if (tokens.isNotEmpty() && tokens[0].all { it.isDigit() }) {
+        alertId = tokens.removeAt(0).toUIntOrNull()
     }
-    return PagerAlertPayload(kind = kind, text = rest)
+
+    val affiliations = mutableListOf<String>()
+    while (tokens.isNotEmpty()) {
+        val last = tokens.last()
+        if (last.startsWith("#") && last.length > 1) {
+            affiliations.add(0, last.removePrefix("#"))
+            tokens.removeAt(tokens.lastIndex)
+        } else {
+            break
+        }
+    }
+
+    return PagerAlertPayload(
+        kind = kind,
+        alertId = alertId,
+        text = tokens.joinToString(" ").trim(),
+        affiliations = affiliations,
+        affiliation = affiliations.firstOrNull().orEmpty(),
+    )
 }

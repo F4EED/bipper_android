@@ -50,6 +50,9 @@ import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.bipper_send_affiliation_hint
 import org.meshtastic.core.resources.bipper_send_affiliation_label
 import org.meshtastic.core.resources.bipper_send_affiliation_placeholder
+import org.meshtastic.core.resources.bipper_send_alert_id_hint
+import org.meshtastic.core.resources.bipper_send_alert_id_label
+import org.meshtastic.core.resources.bipper_send_alert_id_placeholder
 import org.meshtastic.core.resources.bipper_send_dest_alerte
 import org.meshtastic.core.resources.bipper_send_dest_alerte_missing
 import org.meshtastic.core.resources.bipper_send_dest_direct
@@ -117,6 +120,16 @@ fun BipperAlertSendScreen(viewModel: BipperAlertSendViewModel, onBack: () -> Uni
                     }
                 }
             }
+
+            OutlinedTextField(
+                modifier = Modifier.fillMaxWidth(),
+                value = state.alertIdText,
+                onValueChange = viewModel::setAlertIdText,
+                label = { Text(stringResource(Res.string.bipper_send_alert_id_label)) },
+                placeholder = { Text(stringResource(Res.string.bipper_send_alert_id_placeholder)) },
+                supportingText = { Text(stringResource(Res.string.bipper_send_alert_id_hint)) },
+                singleLine = true,
+            )
 
             if (state.kind != PagerAlertKind.FIN) {
                 OutlinedTextField(

@@ -16,28 +16,32 @@
  */
 package org.meshtastic.core.domain.bipper
 
-/** T1–T4 membership values stored on a Gaulix bipper. */
-data class ServiceTagValues(val t1: String = "", val t2: String = "", val t3: String = "", val t4: String = "") {
-    operator fun get(tag: Int): String = when (tag) {
-        1 -> t1
-        2 -> t2
-        3 -> t3
-        4 -> t4
-        else -> ""
+const val SERVICE_TAG_SLOT_COUNT = 10
+
+/** T1–T10 membership values stored on a Gaulix bipper. */
+data class ServiceTagValues(private val values: Map<Int, String> = emptyMap()) {
+    operator fun get(tag: Int): String = values[tag].orEmpty()
+
+    fun withTag(tag: Int, value: String): ServiceTagValues {
+        if (tag !in 1..SERVICE_TAG_SLOT_COUNT) {
+            return this
+        }
+        val next = values.toMutableMap()
+        val trimmed = value.trim()
+        if (trimmed.isEmpty()) {
+            next.remove(tag)
+        } else {
+            next[tag] = trimmed
+        }
+        return copy(values = next)
     }
 
-    fun withTag(tag: Int, value: String): ServiceTagValues = when (tag) {
-        1 -> copy(t1 = value)
-        2 -> copy(t2 = value)
-        3 -> copy(t3 = value)
-        4 -> copy(t4 = value)
-        else -> this
-    }
+    fun asMap(): Map<Int, String> = values
 }
 
 val EMPTY_SERVICE_TAG_VALUES = ServiceTagValues()
 
-/** Parse `#status` tag field: `Tag: T1=SDIS42,T3=Ricamarie` or `Tag: aucun` */
+/** Parse `#status` tag field: `Tag: T1=SDIS42,T3=Ricamarie,T10=x` or `Tag: aucun` */
 fun parseServiceTagValues(tagLine: String): ServiceTagValues {
     var values = EMPTY_SERVICE_TAG_VALUES
     val normalized = tagLine.trim()
@@ -48,16 +52,14 @@ fun parseServiceTagValues(tagLine: String): ServiceTagValues {
     val body = normalized.replace(Regex("^tag\\s*:\\s*", RegexOption.IGNORE_CASE), "")
     for (part in body.split(",")) {
         val trimmed = part.trim()
-        val eq = Regex("^T([1-4])=(.*)$", RegexOption.IGNORE_CASE).matchEntire(trimmed)
+        val eq = Regex("^T(10|[1-9])=(.*)$", RegexOption.IGNORE_CASE).matchEntire(trimmed)
         if (eq != null) {
-            val tag = eq.groupValues[1].toInt()
-            values = values.withTag(tag, eq.groupValues[2].trim())
+            values = values.withTag(eq.groupValues[1].toInt(), eq.groupValues[2].trim())
             continue
         }
-        val legacy = Regex("^T([1-4])\\s+(.+)$", RegexOption.IGNORE_CASE).matchEntire(trimmed)
+        val legacy = Regex("^T(10|[1-9])\\s+(.+)$", RegexOption.IGNORE_CASE).matchEntire(trimmed)
         if (legacy != null) {
-            val tag = legacy.groupValues[1].toInt()
-            values = values.withTag(tag, legacy.groupValues[2].trim())
+            values = values.withTag(legacy.groupValues[1].toInt(), legacy.groupValues[2].trim())
         }
     }
     return values
@@ -65,20 +67,21 @@ fun parseServiceTagValues(tagLine: String): ServiceTagValues {
 
 fun formatTagValueCommand(tag: Int, value: String): String {
     val trimmed = value.trim()
-    if (tag !in 1..4) {
+    if (tag !in 1..SERVICE_TAG_SLOT_COUNT) {
         return ""
     }
     return if (trimmed.isEmpty()) "#tagval $tag" else "#tagval $tag $trimmed"
 }
 
-/** Single flash write: `#tagset T1=foo,T2=,T3=bar,T4=` */
+/** Single flash write: `#tagset T1=foo,…,T10=` */
 fun formatTagSetCommand(values: ServiceTagValues): String {
-    val parts = (1..4).map { tag -> "T$tag=${values[tag].trim()}" }
+    val parts = (1..SERVICE_TAG_SLOT_COUNT).map { tag -> "T$tag=${values[tag].trim()}" }
     return "#tagset ${parts.joinToString(",")}"
 }
 
 fun formatServiceTagValuesLabel(values: ServiceTagValues): String {
-    val parts = (1..4).filter { values[it].isNotEmpty() }.map { "T$it=${values[it]}" }
+    val parts =
+        (1..SERVICE_TAG_SLOT_COUNT).filter { values[it].isNotEmpty() }.map { "T$it=${values[it]}" }
     return if (parts.isNotEmpty()) parts.joinToString(",") else "aucun"
 }
 

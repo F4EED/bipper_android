@@ -1,0 +1,25 @@
+---
+description: Les trois projets Gaulix (firmware, web, Android) évoluent toujours ensemble
+alwaysApply: true
+---
+
+# Écosystème Gaulix — évolution synchronisée
+
+Chemins : `C:\firmware_meshtastic` · `C:\client web mesthastic_bipper` · `C:\bipper_android`
+
+**Toute évolution protocole / tags / alertes / SOS-POI / docs doit être faite sur les trois dépôts dans la même session**, sauf périmètre explicitement limité.
+
+Protocole v1.11+ :
+
+```text
+#alerte|#secours|#vigilance|#info [N] <texte> [#entité…]
+#fin [N] [#entité]
+```
+
+T1–T10 · multi-entités OU · nº alerte · SOS sur Fr_Balise.
+
+Matériels firmware : `seeed_wio_tracker_L1` · `thinknode_m1` · `thinknode_m2`.
+
+Miroir code : Android `core/domain/.../bipper/` ↔ web `apps/web/src/lib/bipper/*` ↔ firmware `GaulixPagerModule`.
+
+Docs : firmware `docs/ECOSYSTEME-GAULIX.md` · web `docs/BIPPER-WEB.md` · `docs/BIPPER-ANDROID.md`.

@@ -90,5 +90,8 @@ fun isBipperHardwareModelName(hwModelName: String?): Boolean {
     if (hwModelName.isNullOrBlank()) {
         return false
     }
-    return hwModelName == "SEEED_WIO_TRACKER_L1" || hwModelName == "SEEED_WIO_TRACKER_L1_EINK"
+    return hwModelName == "SEEED_WIO_TRACKER_L1" ||
+        hwModelName == "SEEED_WIO_TRACKER_L1_EINK" ||
+        hwModelName == "THINKNODE_M1" ||
+        hwModelName == "THINKNODE_M2"
 }

@@ -31,8 +31,27 @@ class AlertCommandsTest {
     }
 
     @Test
+    fun formatAlerteWithIdAndMultiAffiliations() {
+        val wire =
+            formatPagerAlertCommand(
+                PagerAlertPayload(
+                    kind = PagerAlertKind.ALERTE,
+                    alertId = 42u,
+                    text = "incendie hall",
+                    affiliations = listOf("SDIS42", "test"),
+                ),
+            )
+        assertEquals("#alerte 42 incendie hall #SDIS42 #test", wire)
+    }
+
+    @Test
     fun formatFinWithoutAffiliation() {
         assertEquals("#fin", formatPagerAlertCommand(PagerAlertPayload(kind = PagerAlertKind.FIN)))
+    }
+
+    @Test
+    fun formatFinWithId() {
+        assertEquals("#fin 42", formatPagerAlertCommand(PagerAlertPayload(kind = PagerAlertKind.FIN, alertId = 42u)))
     }
 
     @Test
@@ -44,12 +63,29 @@ class AlertCommandsTest {
     }
 
     @Test
+    fun parseAffiliationInputSplits() {
+        assertEquals(listOf("SDIS42", "test", "DEPT42"), parseAffiliationInput("SDIS42, test #DEPT42"))
+    }
+
+    @Test
     fun parseRoundTrip() {
         val raw = "#vigilance surveillance #test"
         val parsed = parsePagerAlertCommand(raw)!!
         assertEquals(PagerAlertKind.VIGILANCE, parsed.kind)
         assertEquals("surveillance", parsed.text)
         assertEquals("test", parsed.affiliation)
+        assertEquals(listOf("test"), parsed.affiliations)
+        assertEquals(raw, formatPagerAlertCommand(parsed))
+    }
+
+    @Test
+    fun parseWithAlertIdAndMultiTags() {
+        val raw = "#alerte 42 incendie hall #SDIS42 #test"
+        val parsed = parsePagerAlertCommand(raw)!!
+        assertEquals(PagerAlertKind.ALERTE, parsed.kind)
+        assertEquals(42u, parsed.alertId)
+        assertEquals("incendie hall", parsed.text)
+        assertEquals(listOf("SDIS42", "test"), parsed.affiliations)
         assertEquals(raw, formatPagerAlertCommand(parsed))
     }
 

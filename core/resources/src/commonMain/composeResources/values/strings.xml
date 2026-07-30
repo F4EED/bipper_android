@@ -140,7 +140,7 @@
     <string name="bipper_gaulix_code_new">Nouveau code</string>
     <string name="bipper_gaulix_code_old">Code actuel</string>
     <string name="bipper_gaulix_code_title">Code d\'activation</string>
-    <string name="bipper_gaulix_description">T1–T4 = jusqu\'à 4 entités d\'appartenance. Format alerte : #alerte &lt;texte&gt; #appartenance.</string>
+    <string name="bipper_gaulix_description">T1–T10 = jusqu\'à 10 entités d\'appartenance. Format : #alerte [N] texte #E1 #E2.</string>
     <string name="bipper_gaulix_not_connected">Connectez un Bipper en USB ou Bluetooth pour configurer le pager Gaulix.</string>
     <string name="bipper_gaulix_status_alerts">Alertes</string>
     <string name="bipper_gaulix_status_battery">Batterie</string>
@@ -149,20 +149,23 @@
     <string name="bipper_gaulix_status_empty">Cliquez sur Actualiser pour interroger le pager (#status).</string>
     <string name="bipper_gaulix_status_refresh">Actualiser</string>
     <string name="bipper_gaulix_status_state">État</string>
-    <string name="bipper_gaulix_status_tag">Entités (T1–T4)</string>
+    <string name="bipper_gaulix_status_tag">Entités (T1–T10)</string>
     <string name="bipper_gaulix_status_title">État du pager</string>
     <string name="bipper_gaulix_tag_apply">Enregistrer les appartenances</string>
-    <string name="bipper_gaulix_tag_description">Jusqu\'à 4 entités par Bipper (ex. T1=SDIS42). Laisser vide = slot inutilisé. T1=all = reçoit tout.</string>
-    <string name="bipper_gaulix_tag_hint">Exemple : #alerte incendie #test → bipe si T1–T4 contient test (ou all).</string>
+    <string name="bipper_gaulix_tag_description">Jusqu\'à 10 entités par Bipper. Laisser vide = slot inutilisé. T1=all = reçoit tout.</string>
+    <string name="bipper_gaulix_tag_hint">Exemple : #alerte 42 incendie #SDIS42 #test → bipe si une entité est dans T1–T10 (OU). #fin 42 clôture l\'alerte 42.</string>
     <string name="bipper_gaulix_tag_placeholder">ex. SDIS42</string>
-    <string name="bipper_gaulix_tag_title">Appartenance aux entités (T1–T4)</string>
+    <string name="bipper_gaulix_tag_title">Appartenance aux entités (T1–T10)</string>
     <string name="bipper_gaulix_title">Pager Gaulix</string>
-    <string name="bipper_gaulix_usb_hint">Firmware : #alerte|#secours|#vigilance|#info … #tag / #fin #tag. Sans #appartenance → tous les bippers.</string>
+    <string name="bipper_gaulix_usb_hint">Firmware v1.11+ : #alerte 42 texte #SDIS42 #test / #fin 42. Sans #entité → tous les bippers.</string>
     <string name="bipper_nav_alerts">Envoi alerte</string>
     <string name="bipper_nav_config">Paramétrer le Bipper</string>
-    <string name="bipper_send_affiliation_hint">Contrôlée à la réception contre T1–T4 du Bipper.</string>
-    <string name="bipper_send_affiliation_label">Appartenance (#…)</string>
-    <string name="bipper_send_affiliation_placeholder">ex. test (vide = tous les Bippers)</string>
+    <string name="bipper_send_affiliation_hint">Plusieurs entités séparées par espace ou virgule (OU). Contrôlées contre T1–T10.</string>
+    <string name="bipper_send_affiliation_label">Appartenances (#…)</string>
+    <string name="bipper_send_affiliation_placeholder">ex. SDIS42, test (vide = tous)</string>
+    <string name="bipper_send_alert_id_hint">Requis pour clôturer précisément avec #fin N.</string>
+    <string name="bipper_send_alert_id_label">Numéro d\'alerte</string>
+    <string name="bipper_send_alert_id_placeholder">ex. 42 (optionnel)</string>
     <string name="bipper_send_dest_alerte">Groupe canal %1$s (défaut)</string>
     <string name="bipper_send_dest_alerte_missing">Alerte introuvable</string>
     <string name="bipper_send_dest_direct">Direct (nœud reçu)</string>
@@ -176,7 +179,7 @@
     <string name="bipper_send_need_node">Sélectionnez un nœud pour un envoi direct.</string>
     <string name="bipper_send_need_text">Saisissez le texte de l\'alerte, ou choisissez Fin.</string>
     <string name="bipper_send_no_alerte_channel">Le canal nommé Alerte n\'est pas présent sur le nœud connecté.</string>
-    <string name="bipper_send_page_description">Composez #alerte|#secours|#vigilance|#info|#fin puis envoyez sur le canal Alerte ou en DM.</string>
+    <string name="bipper_send_page_description">Composez #alerte [N] &lt;texte&gt; #E1 #E2 (firmware v1.11+) puis envoyez sur le canal Alerte ou en DM.</string>
     <string name="bipper_send_page_title">Envoi alerte Gaulix</string>
     <string name="bipper_send_pick_node">Choisir un nœud…</string>
     <string name="bipper_send_preview">Trame à envoyer</string>

@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
+import org.meshtastic.core.domain.bipper.SERVICE_TAG_SLOT_COUNT
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.bipper_config_not_bipper_warning
 import org.meshtastic.core.resources.bipper_config_page_description
@@ -145,7 +146,7 @@ fun BipperConfigScreen(viewModel: BipperConfigViewModel, onBack: () -> Unit) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(Res.string.bipper_gaulix_tag_title), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(Res.string.bipper_gaulix_tag_description), style = MaterialTheme.typography.bodySmall)
-                    (1..4).forEach { tag ->
+                    (1..SERVICE_TAG_SLOT_COUNT).forEach { tag ->
                         OutlinedTextField(
                             modifier = Modifier.fillMaxWidth(),
                             value = state.tagValues[tag],
