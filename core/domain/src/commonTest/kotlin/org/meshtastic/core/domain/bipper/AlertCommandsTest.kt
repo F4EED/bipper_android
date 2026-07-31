@@ -93,4 +93,39 @@ class AlertCommandsTest {
     fun parseInvalid() {
         assertNull(parsePagerAlertCommand("hello"))
     }
+
+    @Test
+    fun parsePagerAckMinimal() {
+        val ack = parsePagerAck("Pager ACK alerte 31/07 10:35")!!
+        assertEquals(null, ack.alertId)
+        assertEquals("31/07 10:35", ack.timeLabel)
+        assertEquals("", ack.text)
+        assertEquals(null, ack.latitude)
+        assertEquals(null, ack.longitude)
+    }
+
+    @Test
+    fun parsePagerAckWithIdTextAndGps() {
+        val raw = "Pager ACK alerte #42 31/07 10:35 — incendie hall | 45.12345N 4.56789E"
+        val ack = parsePagerAck(raw)!!
+        assertEquals(42u, ack.alertId)
+        assertEquals("31/07 10:35", ack.timeLabel)
+        assertEquals("incendie hall", ack.text)
+        assertEquals(45.12345, ack.latitude!!, 1e-6)
+        assertEquals(4.56789, ack.longitude!!, 1e-6)
+    }
+
+    @Test
+    fun parsePagerAckSouthernWestern() {
+        val ack = parsePagerAck("Pager ACK alerte #7 01/01 00:01 | 12.5S 3.25W")!!
+        assertEquals(7u, ack.alertId)
+        assertEquals(-12.5, ack.latitude!!, 1e-6)
+        assertEquals(-3.25, ack.longitude!!, 1e-6)
+    }
+
+    @Test
+    fun parsePagerAckInvalid() {
+        assertNull(parsePagerAck("Pager OK #tagset"))
+        assertNull(parsePagerAck("hello"))
+    }
 }

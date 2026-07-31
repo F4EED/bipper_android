@@ -32,16 +32,16 @@ class PagerStatusTest {
         assertEquals("87%", status.battery)
         assertEquals("continu", status.beeps)
         assertEquals("T1=SDIS42,T3=test", status.tag)
-        assertEquals("SDIS42", status.tagValues.t1)
-        assertEquals("test", status.tagValues.t3)
+        assertEquals("SDIS42", status.tagValues[1])
+        assertEquals("test", status.tagValues[3])
         assertEquals("GAULIX", status.code)
     }
 
     @Test
     fun formatTagSet() {
         assertEquals(
-            "#tagset T1=SDIS42,T2=,T3=test,T4=",
-            formatTagSetCommand(ServiceTagValues(t1 = "SDIS42", t3 = "test")),
+            "#tagset T1=SDIS42,T2=,T3=test,T4=,T5=,T6=,T7=,T8=,T9=,T10=",
+            formatTagSetCommand(ServiceTagValues().withTag(1, "SDIS42").withTag(3, "test")),
         )
     }
 
@@ -49,6 +49,7 @@ class PagerStatusTest {
     fun pagerReplyDetection() {
         assertTrue(isPagerCommandReply("Pager OK — Tag: T1=a"))
         assertTrue(isPagerCommandReply("Pager ERR code"))
+        assertTrue(isPagerCommandReply("Pager ACK alerte 31/07 11:22 — test"))
         assertFalse(isPagerCommandReply("hello"))
     }
 }

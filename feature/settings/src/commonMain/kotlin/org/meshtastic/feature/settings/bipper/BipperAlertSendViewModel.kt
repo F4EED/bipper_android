@@ -17,22 +17,28 @@
 package org.meshtastic.feature.settings.bipper
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
+import org.meshtastic.core.common.util.nowSeconds
+import org.meshtastic.core.domain.bipper.PagerAck
 import org.meshtastic.core.domain.bipper.PagerAlertKind
 import org.meshtastic.core.domain.bipper.PagerAlertPayload
 import org.meshtastic.core.domain.bipper.formatPagerAlertCommand
 import org.meshtastic.core.domain.bipper.parseAffiliationInput
+import org.meshtastic.core.domain.bipper.parsePagerAck
 import org.meshtastic.core.model.ConnectionState
 import org.meshtastic.core.model.ContactKey
 import org.meshtastic.core.model.Node
 import org.meshtastic.core.model.NodeAddress
 import org.meshtastic.core.model.util.getChannel
 import org.meshtastic.core.repository.NodeRepository
+import org.meshtastic.core.repository.PacketRepository
 import org.meshtastic.core.repository.RadioConfigRepository
 import org.meshtastic.core.repository.RadioController
 import org.meshtastic.core.repository.usecase.SendMessageUseCase
@@ -46,13 +52,31 @@ import org.meshtastic.core.ui.util.SnackbarManager
 import org.meshtastic.core.ui.viewmodel.safeLaunch
 import org.meshtastic.core.ui.viewmodel.stateInWhileSubscribed
 import org.meshtastic.proto.ChannelSet
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 enum class BipperDestMode {
     ALERTE_CHANNEL,
     DIRECT,
 }
 
+enum class BipperAlertManageTab {
+    REPORT,
+    MESSAGE,
+    ALERTS,
+    ACKS,
+}
+
+data class BipperAckRow(
+    val packetId: Int,
+    val fromNodeNum: Int,
+    val fromName: String,
+    val ack: PagerAck,
+    val receivedTimeMs: Long,
+)
+
 data class BipperAlertSendUiState(
+    val selectedTab: BipperAlertManageTab = BipperAlertManageTab.REPORT,
     val kind: PagerAlertKind = PagerAlertKind.ALERTE,
     val alertIdText: String = "",
     val text: String = "",
@@ -63,6 +87,8 @@ data class BipperAlertSendUiState(
     val peerNodes: List<Node> = emptyList(),
     val isConnected: Boolean = false,
     val busy: Boolean = false,
+    val emittedAlerts: List<EmittedAlertRecord> = emptyList(),
+    val acks: List<BipperAckRow> = emptyList(),
 ) {
     val preview: String
         get() {
@@ -84,9 +110,12 @@ class BipperAlertSendViewModel(
     private val nodeRepository: NodeRepository,
     private val radioConfigRepository: RadioConfigRepository,
     private val radioController: RadioController,
+    private val packetRepository: PacketRepository,
+    private val alertHistoryStore: BipperAlertHistoryStore,
     private val snackbarManager: SnackbarManager,
 ) : ViewModel() {
     private val formState = MutableStateFlow(BipperAlertSendUiState())
+    private val acksState = MutableStateFlow<List<BipperAckRow>>(emptyList())
 
     private val alerteChannelIndex =
         radioConfigRepository.channelSetFlow
@@ -106,15 +135,38 @@ class BipperAlertSendViewModel(
             .map { it is ConnectionState.Connected }
             .stateInWhileSubscribed(initialValue = false)
 
+    private val emittedAlerts =
+        alertHistoryStore.alerts.stateInWhileSubscribed(initialValue = emptyList())
+
     val uiState: StateFlow<BipperAlertSendUiState> =
-        combine(formState, alerteChannelIndex, peerNodes, isConnected) { form, alerteIdx, peers, connected ->
-                form.copy(
-                    alerteChannelIndex = alerteIdx,
-                    peerNodes = peers,
-                    isConnected = connected,
-                )
+        combine(
+                combine(formState, alerteChannelIndex, peerNodes, isConnected, emittedAlerts) {
+                        form,
+                        alerteIdx,
+                        peers,
+                        connected,
+                        alerts,
+                    ->
+                        form.copy(
+                            alerteChannelIndex = alerteIdx,
+                            peerNodes = peers,
+                            isConnected = connected,
+                            emittedAlerts = alerts,
+                        )
+                    },
+                acksState,
+            ) { form, acks ->
+                form.copy(acks = acks)
             }
             .stateInWhileSubscribed(initialValue = BipperAlertSendUiState())
+
+    init {
+        viewModelScope.launch { watchIncomingAcks() }
+    }
+
+    fun setSelectedTab(tab: BipperAlertManageTab) {
+        formState.update { it.copy(selectedTab = tab) }
+    }
 
     fun setKind(value: PagerAlertKind) {
         formState.update { it.copy(kind = value) }
@@ -176,13 +228,62 @@ class BipperAlertSendViewModel(
 
             formState.update { it.copy(busy = true) }
             try {
-                sendMessageUseCase(state.preview, contactKey)
+                val wire = state.preview
+                sendMessageUseCase(wire, contactKey)
+                recordEmission(state, wire)
                 snackbarManager.showSnackbar(
-                    message = "${resolveString(Res.string.bipper_send_sent)}: ${state.preview}",
+                    message = "${resolveString(Res.string.bipper_send_sent)}: $wire",
                 )
             } finally {
                 formState.update { it.copy(busy = false) }
             }
+        }
+    }
+
+    @OptIn(ExperimentalUuidApi::class)
+    private suspend fun recordEmission(state: BipperAlertSendUiState, wire: String) {
+        val alertId = state.alertIdText.trim().toUIntOrNull()?.takeIf { it > 0u }
+        if (state.kind == PagerAlertKind.FIN) {
+            alertHistoryStore.markClosed(alertId)
+            return
+        }
+        alertHistoryStore.upsert(
+            EmittedAlertRecord(
+                id = Uuid.random().toString(),
+                kind = state.kind.wire,
+                alertId = alertId,
+                wire = wire,
+                status = EmittedAlertStatus.ACTIVE.name,
+                sentAtMs = nowSeconds * 1000,
+            ),
+        )
+    }
+
+    private suspend fun watchIncomingAcks() {
+        // Includes filtered rows (hidden from Fr_BlaBla / chats) so Gestion des alertes stays live.
+        packetRepository.getPagerAckPackets(limit = 120).collect { packets ->
+            val myId = nodeRepository.ourNodeInfo.value?.user?.id
+            val rows =
+                packets.mapNotNull { packet ->
+                    val from = packet.from ?: return@mapNotNull null
+                    if (from == NodeAddress.ID_LOCAL || (myId != null && from == myId)) {
+                        return@mapNotNull null
+                    }
+                    val text = packet.text ?: return@mapNotNull null
+                    val ack = parsePagerAck(text) ?: return@mapNotNull null
+                    val node = nodeRepository.getNode(from)
+                    BipperAckRow(
+                        packetId = packet.id,
+                        fromNodeNum = node.num,
+                        fromName =
+                        node.user.long_name.ifBlank { node.user.short_name }.ifBlank {
+                            "!${node.num.toString(16)}"
+                        },
+                        ack = ack,
+                        receivedTimeMs = packet.time,
+                    )
+                }
+            acksState.value = rows.distinctBy { it.packetId }.sortedByDescending { it.receivedTimeMs }
         }
     }
 

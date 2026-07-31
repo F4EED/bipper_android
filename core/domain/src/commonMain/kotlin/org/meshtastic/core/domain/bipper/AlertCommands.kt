@@ -118,3 +118,56 @@ fun parsePagerAlertCommand(raw: String): PagerAlertPayload? {
         affiliation = affiliations.firstOrNull().orEmpty(),
     )
 }
+
+/**
+ * Parsed bipper read-ACK (firmware v1.12+).
+ *
+ * Wire: `Pager ACK alerte [#N] JJ/MM HH:MM[ — text][ | latN/S lonE/W]`
+ */
+data class PagerAck(
+    val alertId: UInt? = null,
+    val timeLabel: String,
+    val text: String = "",
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val raw: String = "",
+)
+
+private val PAGER_ACK_REGEX =
+    Regex(
+        """^Pager ACK alerte(?: #(\d+))? (\d{2}/\d{2} \d{2}:\d{2})(?: — (.+?))?(?: \| ([\d.]+)([NSns]) ([\d.]+)([EWew]))?$""",
+        RegexOption.IGNORE_CASE,
+    )
+
+/** Parse a pager read-ACK DM. Returns null if [raw] is not an ACK. */
+fun parsePagerAck(raw: String): PagerAck? {
+    val trimmed = raw.trim().replace(Regex("\\s+"), " ")
+    val match = PAGER_ACK_REGEX.matchEntire(trimmed) ?: return null
+    val alertId = match.groupValues[1].takeIf { it.isNotEmpty() }?.toUIntOrNull()
+    val timeLabel = match.groupValues[2]
+    val text = match.groupValues[3].trim()
+    val latAbs = match.groupValues[4].takeIf { it.isNotEmpty() }?.toDoubleOrNull()
+    val latHem = match.groupValues[5]
+    val lonAbs = match.groupValues[6].takeIf { it.isNotEmpty() }?.toDoubleOrNull()
+    val lonHem = match.groupValues[7]
+    val latitude =
+        if (latAbs != null && latHem.isNotEmpty()) {
+            if (latHem.equals("S", ignoreCase = true)) -latAbs else latAbs
+        } else {
+            null
+        }
+    val longitude =
+        if (lonAbs != null && lonHem.isNotEmpty()) {
+            if (lonHem.equals("W", ignoreCase = true)) -lonAbs else lonAbs
+        } else {
+            null
+        }
+    return PagerAck(
+        alertId = alertId,
+        timeLabel = timeLabel,
+        text = text,
+        latitude = latitude,
+        longitude = longitude,
+        raw = trimmed,
+    )
+}

@@ -62,6 +62,11 @@ class PacketRepositoryImpl(private val dbManager: DatabaseProvider, private val 
         .flatMapLatest { db -> db.packetDao().getContactKeys() }
         .map { map -> map.mapValues { it.value.data } }
 
+    override fun getPagerAckPackets(limit: Int): Flow<List<DataPacket>> =
+        dbManager.currentDb
+            .flatMapLatest { db -> db.packetDao().getPagerAckPackets(limit) }
+            .map { list -> list.map { it.data } }
+
     override fun getContactsPaged(): Flow<PagingData<Pair<String, DataPacket>>> = Pager(
         config =
         PagingConfig(

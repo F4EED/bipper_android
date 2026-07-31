@@ -40,6 +40,9 @@ interface PacketRepository {
     /** Reactive flow of all conversation contacts, keyed by their contact identifier. */
     fun getContacts(): Flow<Map<String, DataPacket>>
 
+    /** Recent Gaulix `Pager ACK…` texts (includes filtered rows hidden from chat UI). */
+    fun getPagerAckPackets(limit: Int = 100): Flow<List<DataPacket>>
+
     /** Reactive paged flow of conversation contacts, each paired with its stored contact key. */
     fun getContactsPaged(): Flow<PagingData<Pair<String, DataPacket>>>
 

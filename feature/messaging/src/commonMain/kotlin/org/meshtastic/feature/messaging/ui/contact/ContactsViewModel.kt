@@ -18,8 +18,10 @@ package org.meshtastic.feature.messaging.ui.contact
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import org.koin.core.annotation.KoinViewModel
@@ -85,8 +87,9 @@ class ContactsViewModel(
                 channelSet,
                 settings,
             ->
-            val (myNodeInfo, myId) = identity
-            val myNodeNum = myNodeInfo?.myNodeNum ?: return@combine emptyList<Contact>()
+            val (myNodeInfo, _) = identity
+            // Keep channel placeholders even before myNodeInfo is ready (was: empty list forever).
+            val myNodeNum = myNodeInfo?.myNodeNum ?: 0
             // Add empty channel placeholders (always show Broadcast contacts, even when empty)
             val placeholder =
                 (0 until channelSet.settings.size).associate { ch ->
@@ -121,8 +124,18 @@ class ContactsViewModel(
                     longName = longName,
                     lastMessageTime = if (packetData.time != 0L) packetData.time else null,
                     lastMessageText = if (fromLocal) packetData.text else "$shortName: ${packetData.text}",
-                    unreadCount = packetRepository.getUnreadCount(contactKey),
-                    messageCount = packetRepository.getMessageCount(contactKey),
+                    unreadCount =
+                    try {
+                        packetRepository.getUnreadCount(contactKey)
+                    } catch (_: Exception) {
+                        0
+                    },
+                    messageCount =
+                    try {
+                        packetRepository.getMessageCount(contactKey)
+                    } catch (_: Exception) {
+                        0
+                    },
                     isMuted = settings[contactKey]?.isMuted == true,
                     isUnmessageable = user.is_unmessagable ?: false,
                     nodeColors =
@@ -134,6 +147,10 @@ class ContactsViewModel(
                 )
             }
         }
+            .catch { e ->
+                Logger.e(e) { "contactList failed" }
+                emit(emptyList())
+            }
             .stateInWhileSubscribed(initialValue = emptyList())
 
     fun getNode(userId: String?) = nodeRepository.getNode(userId ?: NodeAddress.ID_BROADCAST)

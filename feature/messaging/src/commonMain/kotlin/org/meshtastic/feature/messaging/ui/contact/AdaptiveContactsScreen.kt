@@ -17,17 +17,17 @@
 package org.meshtastic.feature.messaging.ui.contact
 
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.flow.Flow
 import org.koin.compose.viewmodel.koinViewModel
 import org.meshtastic.core.common.util.CommonUri
-import androidx.lifecycle.compose.dropUnlessResumed
 import org.meshtastic.core.navigation.ChannelsRoute
 import org.meshtastic.core.navigation.ContactsRoute
 import org.meshtastic.core.navigation.NodesRoute
-import org.meshtastic.core.navigation.SettingsRoute
 import org.meshtastic.core.ui.component.ScrollToTopEvent
+import org.meshtastic.core.ui.util.LocalOpenBipperAlertSend
 
 @Composable
 fun AdaptiveContactsScreen(
@@ -36,6 +36,7 @@ fun AdaptiveContactsScreen(
     onHandleDeepLink: (CommonUri, onInvalid: () -> Unit) -> Unit,
 ) {
     val contactsViewModel = koinViewModel<ContactsViewModel>()
+    val openAlertSend = LocalOpenBipperAlertSend.current
 
     ContactsScreen(
         onNavigateToShare = { backStack.add(ChannelsRoute.Channels) },
@@ -44,7 +45,8 @@ fun AdaptiveContactsScreen(
         onClickNodeChip = { backStack.add(NodesRoute.NodeDetail(it)) },
         onNavigateToMessages = { contactKey -> backStack.add(ContactsRoute.Messages(contactKey)) },
         onNavigateToNodeDetails = { backStack.add(NodesRoute.NodeDetail(it)) },
-        onNavigateToAlertSend = dropUnlessResumed { backStack.add(SettingsRoute.BipperAlertSend) },
+        // Open via Settings tab — never push Bipper onto the Messages back stack.
+        onNavigateToAlertSend = dropUnlessResumed { openAlertSend?.invoke() },
         scrollToTopEvents = scrollToTopEvents,
         activeContactKey = null,
     )

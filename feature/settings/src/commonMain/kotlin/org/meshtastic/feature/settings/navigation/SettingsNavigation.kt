@@ -275,6 +275,15 @@ fun EntryProviderScope<NavKey>.settingsGraph(backStack: NavBackStack<NavKey>) {
             onBack = dropUnlessResumed { backStack.removeLastOrNull() },
         )
     }
+
+    // Legacy deep link: Signalement is now the first tab of Gestion des alertes.
+    entry<SettingsRoute.BipperReport> {
+        val viewModel: org.meshtastic.feature.settings.bipper.BipperAlertSendViewModel = koinViewModel()
+        org.meshtastic.feature.settings.bipper.BipperAlertSendScreen(
+            viewModel = viewModel,
+            onBack = dropUnlessResumed { backStack.removeLastOrNull() },
+        )
+    }
 }
 
 /** Expect declaration for the platform-specific settings main screen. */

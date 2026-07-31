@@ -54,11 +54,13 @@ import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import org.meshtastic.core.model.ConnectionState
 import org.meshtastic.core.model.DeviceType
+import androidx.navigation3.runtime.NavKey
 import org.meshtastic.core.navigation.ContactsRoute
 import org.meshtastic.core.navigation.MultiBackstack
 import org.meshtastic.core.navigation.NodesRoute
 import org.meshtastic.core.navigation.SettingsRoute
 import org.meshtastic.core.navigation.TopLevelDestination
+import org.meshtastic.core.navigation.replaceAll
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.bipper_nav_alerts
 import org.meshtastic.core.resources.connected
@@ -161,12 +163,40 @@ fun MeshtasticNavigationSuite(
     }
 }
 
-/** Pushes [SettingsRoute.BipperAlertSend] on the active tab stack if it is not already on top. */
+/**
+ * Opens Gestion des alertes on the **Settings** tab only.
+ *
+ * Never push Bipper routes onto the Messages stack — that hid Conversations (blank / wrong top
+ * entry) when returning via the bottom-left Messages icon.
+ */
 fun openBipperAlertSend(multiBackstack: MultiBackstack) {
-    val stack = multiBackstack.activeBackStack
-    if (stack.lastOrNull() is SettingsRoute.BipperAlertSend) return
-    stack.add(SettingsRoute.BipperAlertSend)
+    clearStrayBipperRoutes(multiBackstack)
+
+    val settingsRoute = TopLevelDestination.Settings.route
+    if (multiBackstack.currentTabRoute != settingsRoute) {
+        multiBackstack.navigateTopLevel(settingsRoute)
+    }
+
+    val settingsStack = multiBackstack.backStacks[settingsRoute] ?: return
+    if (settingsStack.lastOrNull() is SettingsRoute.BipperAlertSend) return
+    settingsStack.add(SettingsRoute.BipperAlertSend)
 }
+
+/** Drop Bipper screens accidentally left on Messages / other tabs. */
+private fun clearStrayBipperRoutes(multiBackstack: MultiBackstack) {
+    TopLevelDestination.entries.forEach { dest ->
+        if (dest == TopLevelDestination.Settings) return@forEach
+        val stack = multiBackstack.backStacks[dest.route] ?: return@forEach
+        while (stack.lastOrNull().isBipperSettingsRoute()) {
+            stack.removeLastOrNull()
+        }
+    }
+}
+
+private fun NavKey?.isBipperSettingsRoute(): Boolean =
+    this is SettingsRoute.BipperAlertSend ||
+        this is SettingsRoute.BipperConfig ||
+        this is SettingsRoute.BipperReport
 
 /**
  * Caps [NavigationSuiteType] so that expanded/extra-large widths still use a NavigationRail instead of promoting to a
@@ -197,7 +227,10 @@ private fun handleNavigation(
             }
 
             TopLevelDestination.Messages -> {
-                val onConversationsList = currentKey is ContactsRoute.Contacts
+                // Clear any Bipper overlay, then land on Conversations root.
+                clearStrayBipperRoutes(multiBackstack)
+                val onConversationsList =
+                    multiBackstack.activeBackStack.lastOrNull() is ContactsRoute.Contacts
                 if (!onConversationsList) {
                     multiBackstack.navigateTopLevel(destination.route)
                 } else {
@@ -213,6 +246,14 @@ private fun handleNavigation(
         }
     } else {
         multiBackstack.navigateTopLevel(destination.route)
+        if (destination == TopLevelDestination.Messages) {
+            clearStrayBipperRoutes(multiBackstack)
+            val messagesStack = multiBackstack.backStacks[destination.route]
+            // Stack may be empty if it only contained a stray Bipper route.
+            if (messagesStack != null && messagesStack.isEmpty()) {
+                messagesStack.replaceAll(listOf(destination.route))
+            }
+        }
     }
 }
 

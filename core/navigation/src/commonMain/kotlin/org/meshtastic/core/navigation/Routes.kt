@@ -184,6 +184,8 @@ sealed interface SettingsRoute : Route {
 
     @Serializable data object BipperConfig : SettingsRoute
 
+    @Serializable data object BipperReport : SettingsRoute
+
     // endregion
 
     // region help & documentation routes

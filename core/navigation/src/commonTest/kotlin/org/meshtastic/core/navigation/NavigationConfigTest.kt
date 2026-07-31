@@ -104,6 +104,7 @@ class NavigationConfigTest {
             SettingsRoute.FilterSettings,
             SettingsRoute.BipperAlertSend,
             SettingsRoute.BipperConfig,
+            SettingsRoute.BipperReport,
             // FirmwareRoute
             FirmwareRoute.FirmwareGraph,
             FirmwareRoute.FirmwareUpdate,

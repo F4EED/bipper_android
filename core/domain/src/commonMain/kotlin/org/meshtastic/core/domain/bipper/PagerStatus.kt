@@ -83,7 +83,10 @@ fun parsePagerStatus(text: String): PagerStatus? {
 
 fun isPagerCommandReply(text: String): Boolean {
     val t = text.trim()
-    return t.startsWith("Pager Gaulix") || t.startsWith("Pager OK") || t.startsWith("Pager ERR")
+    return t.startsWith("Pager Gaulix") ||
+        t.startsWith("Pager OK") ||
+        t.startsWith("Pager ERR") ||
+        t.startsWith("Pager ACK")
 }
 
 fun isBipperHardwareModelName(hwModelName: String?): Boolean {

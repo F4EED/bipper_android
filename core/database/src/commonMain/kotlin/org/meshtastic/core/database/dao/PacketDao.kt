@@ -50,6 +50,19 @@ interface PacketDao {
     )
     fun getAllPackets(portNum: Int): Flow<List<Packet>>
 
+    /** Gaulix pager ACKs (including filtered) for Gestion des alertes. */
+    @Query(
+        """
+    SELECT * FROM packet
+    WHERE (myNodeNum = 0 OR myNodeNum = (SELECT myNodeNum FROM my_node))
+        AND port_num = 1
+        AND message_text LIKE 'Pager ACK%'
+    ORDER BY received_time DESC
+    LIMIT :limit
+    """,
+    )
+    fun getPagerAckPackets(limit: Int): Flow<List<Packet>>
+
     @Query(
         """
     SELECT * FROM packet

@@ -404,6 +404,16 @@ class MeshDataHandlerImpl(
         if (isIgnored) return true
 
         if (dataPacket.dataType != PortNum.TEXT_MESSAGE_APP.value) return false
+        // Gaulix pager replies → Gestion des alertes only (hide from Fr_BlaBla / DMs / Primary).
+        val text = dataPacket.text.orEmpty().trim()
+        if (
+            text.startsWith("Pager ACK") ||
+            text.startsWith("Pager OK") ||
+            text.startsWith("Pager ERR") ||
+            text.startsWith("Pager Gaulix")
+        ) {
+            return true
+        }
         val isFilteringDisabled = getContactSettings(contactKey).filteringDisabled
         return messageFilter.shouldFilter(dataPacket.text.orEmpty(), isFilteringDisabled)
     }

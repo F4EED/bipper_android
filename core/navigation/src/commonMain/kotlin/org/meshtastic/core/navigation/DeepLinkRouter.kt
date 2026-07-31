@@ -239,6 +239,7 @@ object DeepLinkRouter {
             "clean-node-db" to SettingsRoute.CleanNodeDb,
             "bipper-alerts" to SettingsRoute.BipperAlertSend,
             "bipper" to SettingsRoute.BipperConfig,
+            "bipper-report" to SettingsRoute.BipperAlertSend,
             "debug-panel" to SettingsRoute.DebugPanel,
             "about" to SettingsRoute.About,
             "filter-settings" to SettingsRoute.FilterSettings,
