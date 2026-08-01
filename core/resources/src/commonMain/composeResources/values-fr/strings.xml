@@ -152,6 +152,7 @@
     <string name="bipper_report_category_routes">Routes</string>
     <string name="bipper_report_category_crises">Crises</string>
     <string name="bipper_report_category_secouristes">Secouristes</string>
+    <string name="bipper_report_category_status">Status</string>
     <string name="bipper_report_category_empty">Aucun signalement dans cette catégorie pour le moment.</string>
     <string name="bipper_report_pos_app">GPS application Android</string>
     <string name="bipper_report_pos_label">Source de position</string>
@@ -807,7 +808,7 @@
     <!-- MESHTASTIC -->
     <string name="meshtastic">Meshtastic</string>
     <string name="meshtastic_alerts_notifications">Notifications d'alerte</string>
-    <string name="meshtastic_app_name">Gaulix_bipper</string>
+    <string name="meshtastic_app_name">GerMaCrise</string>
     <string name="meshtastic_broadcast_notifications">Diffuser les notifications de message</string>
     <string name="meshtastic_low_battery_notifications">Notifications de batterie faible</string>
     <string name="meshtastic_low_battery_temporary_remote_notifications">Notifications de batterie faible (nœuds favoris)</string>

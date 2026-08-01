@@ -202,6 +202,7 @@
     <string name="bipper_report_category_routes">Routes</string>
     <string name="bipper_report_category_crises">Crises</string>
     <string name="bipper_report_category_secouristes">Responders</string>
+    <string name="bipper_report_category_status">Status</string>
     <string name="bipper_report_category_empty">No report types in this category yet.</string>
     <string name="bipper_report_page_description">Publie un waypoint Meshtastic (visible sur les cartes) vers Fr_Balise si présent, sinon le canal primaire.</string>
     <string name="bipper_report_type_label">Type de signalement</string>
@@ -1113,7 +1114,7 @@
     <!-- MESHTASTIC -->
     <string name="meshtastic">Meshtastic</string>
     <string name="meshtastic_alerts_notifications">Alert notifications</string>
-    <string name="meshtastic_app_name">Gaulix_bipper</string>
+    <string name="meshtastic_app_name">GerMaCrise</string>
     <string name="meshtastic_broadcast_notifications">Broadcast message notifications</string>
     <string name="meshtastic_low_battery_notifications">Low battery notifications</string>
     <string name="meshtastic_low_battery_temporary_remote_notifications">Low battery notifications (favorite nodes)</string>

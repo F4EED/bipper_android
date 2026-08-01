@@ -48,6 +48,7 @@ import org.meshtastic.core.resources.bipper_report_category_crises
 import org.meshtastic.core.resources.bipper_report_category_empty
 import org.meshtastic.core.resources.bipper_report_category_routes
 import org.meshtastic.core.resources.bipper_report_category_secouristes
+import org.meshtastic.core.resources.bipper_report_category_status
 import org.meshtastic.core.resources.bipper_report_page_title
 import org.meshtastic.core.resources.bipper_report_submit
 import org.meshtastic.core.ui.component.MainAppBar
@@ -78,13 +79,11 @@ fun BipperReportTab(viewModel: BipperReportViewModel, modifier: Modifier = Modif
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val types = state.typesInCategory
     val columns = 4
-    val canSend = !state.busy && state.isConnected && state.canSendPosition && types.isNotEmpty()
 
     Column(
         modifier = modifier.padding(12.dp).verticalScroll(rememberScrollState()).fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Visible segmented control (not SecondaryTabRow under PrimaryTabRow — easy to miss).
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(10.dp),
@@ -110,6 +109,12 @@ fun BipperReportTab(viewModel: BipperReportViewModel, modifier: Modifier = Modif
                     label = stringResource(Res.string.bipper_report_category_secouristes),
                     selected = state.category == BipperReportCategory.SECOURISTES,
                     onClick = { viewModel.setCategory(BipperReportCategory.SECOURISTES) },
+                    modifier = Modifier.weight(1f),
+                )
+                CategoryChip(
+                    label = stringResource(Res.string.bipper_report_category_status),
+                    selected = state.category == BipperReportCategory.STATUS,
+                    onClick = { viewModel.setCategory(BipperReportCategory.STATUS) },
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -145,7 +150,7 @@ fun BipperReportTab(viewModel: BipperReportViewModel, modifier: Modifier = Modif
 
         Button(
             onClick = viewModel::send,
-            enabled = canSend,
+            enabled = state.canSend,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text("${state.type.emoji}  ${stringResource(Res.string.bipper_report_submit)}")
