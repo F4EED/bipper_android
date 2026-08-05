@@ -120,6 +120,8 @@ Détection HW pager : `SEEED_WIO_TRACKER_L1` / `_EINK` / `THINKNODE_M1` / `THINK
 Usine PC crise : nom **Gaulix PC Crise**, rôle **CLIENT**, rebroadcast **LOCAL_ONLY**, EU868 / canaux Gaulix.  
 Flash M2 PC crise : `pio run -e thinknode_m2-gaulix -t upload --upload-port COMx` (CH340).
 
+> **PC crise via le client web** (pas cette app) : USB = Web Serial → **Chrome / Edge** recommandés. Firefox < 151 et Safari ne gèrent pas l’USB navigateur. Voir web `docs/BIPPER-WEB.md`.
+
 ---
 
 ## Build APK (debug fdroid)
