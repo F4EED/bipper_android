@@ -1,14 +1,14 @@
 <p align="center">
   <img src="core/resources/src/commonMain/composeResources/drawable/gaulix_rond.png" alt="Gaulix" width="120"/>
 </p>
-<h1 align="center">Gaulix_bipper (Android)</h1>
+<h1 align="center">GerMaCrise (Android)</h1>
 
-Fork **Gaulix** de [Meshtastic-Android](https://github.com/meshtastic/Meshtastic-Android) : companion + coordinateur d’alertes pour les pagers **Bipper L1 Pro**.
+Fork **Gaulix** de [Meshtastic-Android](https://github.com/meshtastic/Meshtastic-Android) : companion + coordinateur d’alertes pour les pagers **Bipper** et radios **PC crise**.
 
 | Doc | Contenu |
 |:----|:--------|
 | **[docs/BIPPER-ANDROID.md](docs/BIPPER-ANDROID.md)** | Fonctions Gaulix, protocole, build APK, accès alerte global |
-| Firmware | [F4EED/Bipper_L1Pro](https://github.com/F4EED/Bipper_L1Pro) — `docs/BIPPER1.md` (v1.11.0+ · L1 · M1 · M2 · XIAO PC crise) |
+| Firmware | [F4EED/Bipper_L1Pro](https://github.com/F4EED/Bipper_L1Pro) — pagers L1/M1/M2 · PC crise XIAO / ThinkNode M2 (`thinknode_m2-gaulix`) |
 | Client web | [F4EED/client_web_MT_bipper](https://github.com/F4EED/client_web_MT_bipper) — `docs/BIPPER-WEB.md` |
 
 ---

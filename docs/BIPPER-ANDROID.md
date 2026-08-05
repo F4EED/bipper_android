@@ -1,11 +1,11 @@
-# Application Android Gaulix_bipper
+# Application Android GerMaCrise
 
 | | |
 |:--|:--|
 | **Dépôt** | [F4EED/bipper_android](https://github.com/F4EED/bipper_android) |
 | **Base** | Fork [meshtastic/Meshtastic-Android](https://github.com/meshtastic/Meshtastic-Android) (KMP) |
-| **Nom affiché** | **Gaulix_bipper** |
-| **Firmware cible** | Gaulix Bipper **v1.12+** (L1 Pro · ThinkNode M1/M2 · PC crise XIAO S3+SX1262) |
+| **Nom affiché** | **GerMaCrise** |
+| **Firmware cible** | Gaulix Bipper **v1.12+** (pagers L1/M1/M2 · PC crise XIAO S3+SX1262 · PC crise ThinkNode M2) |
 | **Chemin local** | `C:\bipper_android` |
 | **Écosystème** | Voir firmware [`docs/ECOSYSTEME-GAULIX.md`](https://github.com/F4EED/Bipper_L1Pro/blob/develop/docs/ECOSYSTEME-GAULIX.md) |
 
@@ -42,28 +42,26 @@ Implémentation shell : `MeshtasticNavigationSuite` + `LocalOpenBipperAlertSend`
 
 | Route | Écran | Module |
 |:------|:------|:-------|
-| `SettingsRoute.BipperAlertSend` | Gestion des alertes (Signalement / Message / Alertes / ACK) | `feature/settings/.../bipper/BipperAlertSendScreen.kt` |
+| `SettingsRoute.BipperAlertSend` | GerMaCrise (Signalement / Message / Alertes / ACK) | `feature/settings/.../bipper/BipperAlertSendScreen.kt` |
 | `SettingsRoute.BipperConfig` | Paramétrer le Bipper | `.../BipperConfigScreen.kt` |
 
-### Gestion des alertes — onglets
+### GerMaCrise — onglets
 
-1. **Signalement** (1er, défaut) — waypoints POI → canal **Fr_Balise** / Primary ; types avec emoji Unicode sur carte.
+1. **Signalement** (1er, défaut) — catégories **Routes / Crises / Secouristes / Status**.
 2. **Message** — composeur `#alerte [N] …` (canal Alerte ou DM).
 3. **Alertes** — historique émises / en cours / clôturées (DataStore).
 4. **ACK lecture** — parse des `Pager ACK alerte [#N] JJ/MM HH:MM[ — text][ | lat lon]`.
 
-### Signalement — types & icônes (aligné web)
+### Signalement — catégories (aligné web)
 
-| Type | Emoji | Codepoint |
-|:-----|:------|:----------|
-| Incendie | 🔥 | `0x1F525` |
-| Axe inondé | 🌊 | `0x1F30A` |
-| Axe barrée | 🚫 | `0x1F6AB` |
-| Objet sur axe | 📦 | `0x1F4E6` |
-| Arbre sur axe | 🌳 | `0x1F333` |
-| Accident | 🚨 | `0x1F6A8` |
+| Catégorie | Contenu | Envoi |
+|:----------|:--------|:------|
+| **Routes** | Axe inondé, Axe barré, Objet sur axe, Arbre sur axe, Accident routier | Waypoint → **Fr_Balise** (GPS requis) |
+| **Crises** | Incendie, Inondation + status opérationnels + RELE. SAR | Waypoints crises / texte status → canal **Alerte** |
+| **Secouristes** | PARTI, SUR LES LIEUX, SSL, DISPONIBLE… | Texte → canal **Alerte** (sans GPS) |
+| **Status** | Même liste status que Secouristes | Texte → canal **Alerte** (sans GPS) |
 
-Position : GPS radio (nœud) ou GPS app. Envoi `PortNum.WAYPOINT_APP` (`icon` + `name` type `🔥 Incendie`).
+Position waypoints : GPS radio (nœud) ou GPS app. Envoi `PortNum.WAYPOINT_APP` (`icon` + `name` type `🔥 Incendie`).
 
 ---
 
@@ -99,17 +97,28 @@ Détail canonique : firmware `docs/ECOSYSTEME-GAULIX.md`.
 
 > **État code Android** : aligné protocole **v1.12** (nº d’alerte, multi-entités, T1–T10, ACK `#N` + GPS, signalement waypoint).
 
-## Matériels firmware (connexion USB / BLE)
+## Matériels firmware (connexion USB / BLE / Wi‑Fi)
 
-| Matériel | Env | Usage côté app |
-|:---------|:----|:---------------|
-| Seeed Wio Tracker L1 Pro | `seeed_wio_tracker_L1` | Paramétrer le Bipper + gestion alertes |
+### Pagers (`GAULIX_PAGER=1`) — paramétrage tags + alertes
+
+| Matériel | Env PlatformIO | Usage côté app |
+|:---------|:---------------|:---------------|
+| Seeed Wio Tracker L1 Pro | `seeed_wio_tracker_L1` | Paramétrer le Bipper + GerMaCrise (alertes / signalement) |
 | Seeed Wio Tracker L1 E-Ink | `seeed_wio_tracker_L1_eink` | Idem |
 | Elecrow ThinkNode M1 | `thinknode_m1` | Idem |
-| Elecrow ThinkNode M2 | `thinknode_m2` | Idem |
-| Seeed XIAO ESP32-S3 + Wio-SX1262 | `seeed-xiao-s3-gaulix` | Radio **PC crise** (coordinateur) — alertes + signalements |
+| Elecrow ThinkNode M2 | `thinknode_m2` | Idem (bipper OLED) |
 
 Détection HW pager : `SEEED_WIO_TRACKER_L1` / `_EINK` / `THINKNODE_M1` / `THINKNODE_M2` (`isBipperHardwareModelName`).
+
+### Nœuds PC de crise (`GAULIX_PC_NODE=1`) — radio coordinateur
+
+| Matériel | Env PlatformIO | Connexion | Notes |
+|:---------|:---------------|:----------|:------|
+| Seeed XIAO ESP32-S3 + Wio-SX1262 | `seeed-xiao-s3-gaulix` | USB / BLE / Wi‑Fi | Sans écran — GerMaCrise (alertes / signalement) ; pas de tags pager locaux |
+| Elecrow ThinkNode M2 | `thinknode_m2-gaulix` | USB / BLE / Wi‑Fi | **OLED** statut Meshtastic ; pas d’UI pager — distinct de `thinknode_m2` (bipper) |
+
+Usine PC crise : nom **Gaulix PC Crise**, rôle **CLIENT**, rebroadcast **LOCAL_ONLY**, EU868 / canaux Gaulix.  
+Flash M2 PC crise : `pio run -e thinknode_m2-gaulix -t upload --upload-port COMx` (CH340).
 
 ---
 
