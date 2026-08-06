@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="core/resources/src/commonMain/composeResources/drawable/gaulix_rond.png" alt="Gaulix" width="120"/>
+  <img src="core/resources/src/commonMain/composeResources/drawable/gaulix_rond.png" alt="GerMaCrise" width="120"/>
 </p>
 <h1 align="center">GerMaCrise (Android)</h1>
 

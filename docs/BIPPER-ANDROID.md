@@ -5,6 +5,7 @@
 | **Dépôt** | [F4EED/bipper_android](https://github.com/F4EED/bipper_android) |
 | **Base** | Fork [meshtastic/Meshtastic-Android](https://github.com/meshtastic/Meshtastic-Android) (KMP) |
 | **Nom affiché** | **GerMaCrise** |
+| **Portail** | [germacrise.wordpress.com](https://germacrise.wordpress.com/) |
 | **Firmware cible** | Gaulix Bipper **v1.12+** (pagers L1/M1/M2 · PC crise XIAO S3+SX1262 · PC crise ThinkNode M2) |
 | **Chemin local** | `C:\bipper_android` |
 | **Écosystème** | Voir firmware [`docs/ECOSYSTEME-GAULIX.md`](https://github.com/F4EED/Bipper_L1Pro/blob/develop/docs/ECOSYSTEME-GAULIX.md) |
@@ -117,7 +118,7 @@ Détection HW pager : `SEEED_WIO_TRACKER_L1` / `_EINK` / `THINKNODE_M1` / `THINK
 | Seeed XIAO ESP32-S3 + Wio-SX1262 | `seeed-xiao-s3-gaulix` | USB / BLE / Wi‑Fi | Sans écran — GerMaCrise (alertes / signalement) ; pas de tags pager locaux |
 | Elecrow ThinkNode M2 | `thinknode_m2-gaulix` | USB / BLE / Wi‑Fi | **OLED** statut Meshtastic ; pas d’UI pager — distinct de `thinknode_m2` (bipper) |
 
-Usine PC crise : nom **Gaulix PC Crise**, rôle **CLIENT**, rebroadcast **LOCAL_ONLY**, EU868 / canaux Gaulix.  
+Usine PC crise (`GAULIX_PC_NODE`) : nom long **Gaulix PC Crise**, nom court **🔴**, rôle **CLIENT**, rebroadcast **LOCAL_ONLY**, EU868 / canaux Gaulix.  
 Flash M2 PC crise : `pio run -e thinknode_m2-gaulix -t upload --upload-port COMx` (CH340).
 
 > **PC crise via le client web** (pas cette app) : USB = Web Serial → **Chrome / Edge** recommandés. Firefox < 151 et Safari ne gèrent pas l’USB navigateur. Voir web `docs/BIPPER-WEB.md`.
@@ -146,13 +147,17 @@ Espace disque recommandé : **≥ 15 Go** libres pour un build propre.
 
 ---
 
-## Rebranding
+## Rebranding GerMaCrise
 
 | Élément | Valeur |
 |:--------|:-------|
-| Nom app | Gaulix_bipper (`meshtastic_app_name` / `app_name`) |
-| Logo | `core/resources/.../gaulix_rond.png` (README / branding) |
-| Icône envoi alerte | `ic_bipper_alert_siren.xml` — miroir web : `shared-assets/bipper_alert_siren.svg` → `client_web_MT_bipper/apps/web/public/images/` |
+| Nom app | **GerMaCrise** (`meshtastic_app_name` / `app_name`) |
+| Portail | [germacrise.wordpress.com](https://germacrise.wordpress.com/) |
+| Icône lanceur | Adaptive `ic_launcher*` + mipmaps — mesh + antenne + alerte, fond orange `#E85D04`, motif `#0F172A` (pas de branding Gaulix lettre G) |
+| Logo in-app / README | `core/resources/.../drawable/gaulix_rond.png` (même artwork que l’icône) |
+| Play Store 512 | `androidApp/src/main/ic_launcher2-playstore.png` |
+| Icône envoi alerte | `ic_bipper_alert_siren.xml` — miroir web : `shared-assets/bipper_alert_siren.svg` |
+| Nom court radio PC crise | **🔴** (défaut firmware `GAULIX_PC_NODE` ; visible dans la liste des nœuds) |
 
 ---
 
