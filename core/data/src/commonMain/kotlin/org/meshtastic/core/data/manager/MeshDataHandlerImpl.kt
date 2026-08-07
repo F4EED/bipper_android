@@ -269,7 +269,9 @@ class MeshDataHandlerImpl(
         val u = Waypoint.ADAPTER.decode(payload)
         if (u.locked_to != 0 && u.locked_to != packet.from) return
         val currentSecond = nowSeconds.toInt()
-        rememberDataPacket(dataPacket, myNodeNum, updateNotification = u.expire > currentSecond)
+        val notify =
+            u.expire == 0 || u.expire == Int.MAX_VALUE || u.expire > currentSecond
+        rememberDataPacket(dataPacket, myNodeNum, updateNotification = notify)
     }
 
     private fun handleTextMessage(packet: MeshPacket, dataPacket: DataPacket, myNodeNum: Int) {

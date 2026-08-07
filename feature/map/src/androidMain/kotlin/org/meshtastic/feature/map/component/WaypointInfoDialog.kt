@@ -62,12 +62,18 @@ fun WaypointInfoDialog(
     onEdit: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    val emoji = if (waypoint.icon == 0) PUSHPIN else waypoint.icon
+    val emojiCode = if (waypoint.icon == 0) PUSHPIN else waypoint.icon
+    val emoji =
+        try {
+            String(Character.toChars(emojiCode))
+        } catch (_: IllegalArgumentException) {
+            "\uD83D\uDCCD"
+        }
     val title = waypoint.name.takeIf { it.isNotBlank() } ?: stringResource(Res.string.geofence)
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        title = { Text(text = "${String(Character.toChars(emoji))}  $title", fontWeight = FontWeight.Bold) },
+        title = { Text(text = "$emoji  $title", fontWeight = FontWeight.Bold) },
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 if (waypoint.description.isNotBlank()) {

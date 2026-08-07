@@ -20,7 +20,7 @@ Application coordinateur / companion Meshtastic étendue pour le réseau **Gauli
 
 - **Gestion des alertes** (`#alerte`, `#secours`, `#vigilance`, `#info`, `#fin`) avec **nº**, **multi-entités**, historique et **ACK lecture** ;
 - paramétrer un Bipper connecté (tags **T1–T10**, code, status, bips) ;
-- **Signalement** : waypoints POI (incendie, axes, accident…) vers **Fr_Balise** / Primary — visibles sur cartes web / Android / iOS ;
+- **Signalement** : tous les boutons → **waypoint** (PortNum 8) sur **Alerte** (7) **et** **Fr_Balise** (0), priorité **ALERT**, GPS requis ;
 - accès rapide à la gestion des alertes depuis **n’importe quel onglet**.
 
 ---
@@ -48,21 +48,18 @@ Implémentation shell : `MeshtasticNavigationSuite` + `LocalOpenBipperAlertSend`
 
 ### GerMaCrise — onglets
 
-1. **Signalement** (1er, défaut) — catégories **Routes / Crises / Secouristes / Status**.
+1. **Signalement** (1er, défaut) — catégories **Routes / Status / SDIS / Secourisme / Crise / ADRASEC** (matrice Excel + lot Secourisme, aligné web).
 2. **Message** — composeur `#alerte [N] …` (canal Alerte ou DM).
 3. **Alertes** — historique émises / en cours / clôturées (DataStore).
 4. **ACK lecture** — parse des `Pager ACK alerte [#N] JJ/MM HH:MM[ — text][ | lat lon]`.
 
 ### Signalement — catégories (aligné web)
 
-| Catégorie | Contenu | Envoi |
-|:----------|:--------|:------|
-| **Routes** | Axe inondé, Axe barré, Objet sur axe, Arbre sur axe, Accident routier | Waypoint → **Fr_Balise** (GPS requis) |
-| **Crises** | Incendie, Inondation + status opérationnels + RELE. SAR | Waypoints crises / texte status → canal **Alerte** |
-| **Secouristes** | PARTI, SUR LES LIEUX, SSL, DISPONIBLE… | Texte → canal **Alerte** (sans GPS) |
-| **Status** | Même liste status que Secouristes | Texte → canal **Alerte** (sans GPS) |
+Matrice `Signalement GerMaCrise_v1.xlsx` (boutons multi-onglets) + lot Secourisme (Poste secours, PMA, DPS, Zone triage, ZAV, Victime(s), Blessé léger/grave, Demande renfort, Fin d’intervention).
 
-Position waypoints : GPS radio (nœud) ou GPS app. Envoi `PortNum.WAYPOINT_APP` (`icon` + `name` type `🔥 Incendie`).
+Payload : `PortNum.WAYPOINT_APP` (= 8). Code : `BipperReportViewModel.kt` (double `sendWaypoint` Alerte + Fr_Balise).
+
+**MQTT** : le **PC crise** ne publie pas MQTT en usine ; uplink via **passerelle MQTT dédiée** (`module.mqtt.enabled` + uplink **Alerte** + portée LoRa). Checklist : firmware `docs/ECOSYSTEME-GAULIX.md` § Checklist diagnostic MQTT.
 
 ---
 

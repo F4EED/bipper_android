@@ -50,6 +50,8 @@ data class DataPacket(
     var hopLimit: Int = 0,
     var channel: Int = 0, // channel index
     var wantAck: Boolean = true, // If true, the receiver should send an ack back
+    /** MeshPacket.Priority wire value; 0 = UNSET (router picks DEFAULT/RELIABLE). */
+    var priority: Int = 0,
     var hopStart: Int = 0,
     var snr: Float = 0f,
     var rssi: Int = 0,

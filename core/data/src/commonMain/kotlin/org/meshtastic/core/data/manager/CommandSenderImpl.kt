@@ -163,6 +163,7 @@ class CommandSenderImpl(
                 wantAck = p.wantAck,
                 hopLimit = if (p.hopLimit > 0) p.hopLimit else computeHopLimit(),
                 channel = p.channel,
+                priority = MeshPacket.Priority.fromValue(p.priority) ?: MeshPacket.Priority.UNSET,
                 decoded =
                 Data(
                     portnum = PortNum.fromValue(p.dataType) ?: PortNum.UNKNOWN_APP,

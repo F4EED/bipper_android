@@ -18,5 +18,11 @@ package org.meshtastic.feature.settings.bipper
 
 import org.meshtastic.core.repository.Location
 
-internal actual fun Location?.toLatLonOrNull(): Pair<Double, Double>? =
-    this?.let { it.latitude to it.longitude }
+internal actual fun Location?.toLatLonOrNull(): Pair<Double, Double>? {
+    val loc = this ?: return null
+    val lat = loc.latitude
+    val lon = loc.longitude
+    if (lat == 0.0 || lon == 0.0) return null
+    if (lat !in -90.0..90.0 || lon !in -180.0..180.0) return null
+    return lat to lon
+}

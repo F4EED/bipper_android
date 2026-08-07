@@ -33,7 +33,7 @@ fun List<DataPacket>.activeWaypointPackets(nowSeconds: Long): Map<Int, DataPacke
     .associateBy { it.waypoint!!.id }
     .filterValues {
         val expire = it.waypoint?.expire ?: 0
-        expire == 0 || expire.toLong() > nowSeconds
+        expire == 0 || expire == Int.MAX_VALUE || expire.toLong() > nowSeconds
     }
 
 /**

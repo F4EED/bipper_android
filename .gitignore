@@ -20,6 +20,8 @@
 # Java KeyStore certificates
 *.jks
 keystore.properties
+GERMACRISE-SIGNING-LOCAL.txt
+
 
 # AGP profiling traces
 *.trace

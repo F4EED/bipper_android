@@ -44,11 +44,14 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.core.resources.Res
-import org.meshtastic.core.resources.bipper_report_category_crises
+import org.meshtastic.core.resources.bipper_report_category_adrasec
+import org.meshtastic.core.resources.bipper_report_category_crise
 import org.meshtastic.core.resources.bipper_report_category_empty
 import org.meshtastic.core.resources.bipper_report_category_routes
-import org.meshtastic.core.resources.bipper_report_category_secouristes
+import org.meshtastic.core.resources.bipper_report_category_sdis
+import org.meshtastic.core.resources.bipper_report_category_secourisme
 import org.meshtastic.core.resources.bipper_report_category_status
+import org.meshtastic.core.resources.bipper_report_hint_waypoint
 import org.meshtastic.core.resources.bipper_report_page_title
 import org.meshtastic.core.resources.bipper_report_submit
 import org.meshtastic.core.ui.component.MainAppBar
@@ -89,34 +92,56 @@ fun BipperReportTab(viewModel: BipperReportViewModel, modifier: Modifier = Modif
             shape = RoundedCornerShape(10.dp),
             color = MaterialTheme.colorScheme.surfaceVariant,
         ) {
-            Row(
+            Column(
                 modifier = Modifier.padding(4.dp).fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                CategoryChip(
-                    label = stringResource(Res.string.bipper_report_category_routes),
-                    selected = state.category == BipperReportCategory.ROUTES,
-                    onClick = { viewModel.setCategory(BipperReportCategory.ROUTES) },
-                    modifier = Modifier.weight(1f),
-                )
-                CategoryChip(
-                    label = stringResource(Res.string.bipper_report_category_crises),
-                    selected = state.category == BipperReportCategory.CRISES,
-                    onClick = { viewModel.setCategory(BipperReportCategory.CRISES) },
-                    modifier = Modifier.weight(1f),
-                )
-                CategoryChip(
-                    label = stringResource(Res.string.bipper_report_category_secouristes),
-                    selected = state.category == BipperReportCategory.SECOURISTES,
-                    onClick = { viewModel.setCategory(BipperReportCategory.SECOURISTES) },
-                    modifier = Modifier.weight(1f),
-                )
-                CategoryChip(
-                    label = stringResource(Res.string.bipper_report_category_status),
-                    selected = state.category == BipperReportCategory.STATUS,
-                    onClick = { viewModel.setCategory(BipperReportCategory.STATUS) },
-                    modifier = Modifier.weight(1f),
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    CategoryChip(
+                        label = stringResource(Res.string.bipper_report_category_routes),
+                        selected = state.category == BipperReportCategory.ROUTES,
+                        onClick = { viewModel.setCategory(BipperReportCategory.ROUTES) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    CategoryChip(
+                        label = stringResource(Res.string.bipper_report_category_status),
+                        selected = state.category == BipperReportCategory.STATUS,
+                        onClick = { viewModel.setCategory(BipperReportCategory.STATUS) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    CategoryChip(
+                        label = stringResource(Res.string.bipper_report_category_sdis),
+                        selected = state.category == BipperReportCategory.SDIS,
+                        onClick = { viewModel.setCategory(BipperReportCategory.SDIS) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    CategoryChip(
+                        label = stringResource(Res.string.bipper_report_category_secourisme),
+                        selected = state.category == BipperReportCategory.SECOURISME,
+                        onClick = { viewModel.setCategory(BipperReportCategory.SECOURISME) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    CategoryChip(
+                        label = stringResource(Res.string.bipper_report_category_crise),
+                        selected = state.category == BipperReportCategory.CRISE,
+                        onClick = { viewModel.setCategory(BipperReportCategory.CRISE) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    CategoryChip(
+                        label = stringResource(Res.string.bipper_report_category_adrasec),
+                        selected = state.category == BipperReportCategory.ADRASEC,
+                        onClick = { viewModel.setCategory(BipperReportCategory.ADRASEC) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
 
@@ -147,6 +172,14 @@ fun BipperReportTab(viewModel: BipperReportViewModel, modifier: Modifier = Modif
                 }
             }
         }
+
+        Text(
+            text = stringResource(Res.string.bipper_report_hint_waypoint),
+            style = MaterialTheme.typography.bodySmall,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth(),
+        )
 
         Button(
             onClick = viewModel::send,

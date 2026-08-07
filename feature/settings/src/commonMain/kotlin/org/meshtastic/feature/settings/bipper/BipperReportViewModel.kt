@@ -33,27 +33,25 @@ import org.meshtastic.core.repository.LocationService
 import org.meshtastic.core.repository.NodeRepository
 import org.meshtastic.core.repository.RadioConfigRepository
 import org.meshtastic.core.repository.RadioController
-import org.meshtastic.core.repository.usecase.SendMessageUseCase
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.bipper_report_need_position
 import org.meshtastic.core.resources.bipper_report_sent
+import org.meshtastic.core.resources.bipper_send_no_alerte_channel
 import org.meshtastic.core.resources.bipper_toast_not_connected
 import org.meshtastic.core.ui.util.SnackbarManager
 import org.meshtastic.core.ui.viewmodel.safeLaunch
 import org.meshtastic.core.ui.viewmodel.stateInWhileSubscribed
 import org.meshtastic.proto.ChannelSet
+import org.meshtastic.proto.MeshPacket
 import org.meshtastic.proto.Waypoint
 
 enum class BipperReportCategory {
     ROUTES,
-    CRISES,
-    SECOURISTES,
     STATUS,
-}
-
-enum class BipperReportKind {
-    WAYPOINT,
-    STATUS,
+    SDIS,
+    SECOURISME,
+    CRISE,
+    ADRASEC,
 }
 
 data class BipperReportType(
@@ -61,76 +59,75 @@ data class BipperReportType(
     val label: String,
     val emoji: String,
     val iconCodepoint: Int,
-    val kind: BipperReportKind,
     val categories: Set<BipperReportCategory>,
 ) {
     companion object {
-        private val STATUS_SHARED =
-            listOf(
-                status("parti", "PARTI", "🚶", 0x1F6B6),
-                status("sur_les_lieux", "SUR LES LIEUX", "📍", 0x1F4CD),
-                status("alerte_recue", "Alerte bien reçus et lu", "✅", 0x2705),
-                status("depart_hopital", "DEPART HOPITAL", "🚑", 0x1F691),
-                status("arrivee_hopital", "ARRIVEE HOPITAL", "🏥", 0x1F3E5),
-                status("disponible", "DISPONIBLE", "🟢", 0x2705),
-                status("indisponible", "INDISPONIBLE", "🔴", 0x1F534),
-                status("rentre", "RENTRE", "🏠", 0x1F3E0),
-                status("police_ssl", "POLICE SSL", "👮", 0x1F46E),
-                status("gendarmerie_ssl", "GENDARMERIE SSL", "🏛️", 0x1F3DB),
-                status("smur_ssl", "SMUR SSL", "🚑", 0x1F691),
-                status("gdf_ssl", "GDF SSL", "⛽", 0x26FD),
-                status("cg_ssl", "CG SSL", "🏗️", 0x1F3D7),
-                status("dir_ssl", "DIR SSL", "🛣️", 0x1F6E3),
-                status("dispo_hors_secteur", "DISPO HORS SECTEUR", "📡", 0x1F4E1),
-                status("pol_municipal_ssl", "POL. Municipal SSL", "🚨", 0x1F6A8),
-                status("brig_ssl", "BRIG. SSL", "🌿", 0x1F33F),
-                status("maire_ssl", "MAIRE SSL", "🏛️", 0x1F3DB),
-            )
+        private val R = BipperReportCategory.ROUTES
+        private val C = BipperReportCategory.CRISE
+        private val S = BipperReportCategory.SECOURISME
+        private val T = BipperReportCategory.STATUS
+        private val A = BipperReportCategory.ADRASEC
+        private val D = BipperReportCategory.SDIS
 
+        /** Aligned with web reportTypes.ts / Signalement GerMaCrise_v1.xlsx */
         val ALL: List<BipperReportType> =
             listOf(
-                waypoint("axe_inonde", "Axe inondé", "🌊", 0x1F30A, setOf(BipperReportCategory.ROUTES)),
-                waypoint("axe_barree", "Axe barré", "🚫", 0x1F6AB, setOf(BipperReportCategory.ROUTES)),
-                waypoint("objet_sur_axe", "Objet sur axe", "📦", 0x1F4E6, setOf(BipperReportCategory.ROUTES)),
-                waypoint("arbre_sur_axe", "Arbre sur axe", "🌳", 0x1F333, setOf(BipperReportCategory.ROUTES)),
-                waypoint("accident_routier", "Accident routier", "🚨", 0x1F6A8, setOf(BipperReportCategory.ROUTES)),
-                waypoint("incendie", "Incendie", "🔥", 0x1F525, setOf(BipperReportCategory.CRISES)),
-                waypoint("inondation", "Inondation", "🌊", 0x1F30A, setOf(BipperReportCategory.CRISES)),
-            ) +
-                STATUS_SHARED +
-                listOf(
-                    status(
-                        "rele_sar",
-                        "RELE. SAR",
-                        "🛟",
-                        0x1F6DF,
-                        setOf(BipperReportCategory.CRISES),
-                    ),
-                )
+                type("axe_inonde", "Axe inondé", "🌊", 0x1F30A, R, C, S, A, D),
+                type("axe_barre", "Axe barré", "🚫", 0x1F6AB, R, C, S, A, D),
+                type("objet_sur_axe", "Objet sur axe", "📦", 0x1F4E6, R, C, S, A, D),
+                type("arbre_sur_axe", "Arbre sur axe", "🌳", 0x1F333, R, C, S, A, D),
+                type("animal_sur_axe", "Animal sur axe", "🦌", 0x1F98C, R, C, A, D),
+                type("accident_sur_axe", "Accident sur axe", "🚨", 0x1F6A8, R, C, S, A, D),
+                type("incendie", "Incendie", "🔥", 0x1F525, R, C, S, A, D),
+                type("inondation", "Inondation", "🌊", 0x1F30A, R, C, S, A, D),
+                type("parti", "PARTI", "🚶", 0x1F6B6, T, D),
+                type("sur_les_lieux", "SUR LES LIEUX", "📍", 0x1F4CD, T, D),
+                type("alerte_recue", "Alerte bien reçus et lu", "✅", 0x2705, R, C, S, T, A, D),
+                type("depart_hopital", "DEPART HOPITAL", "🚑", 0x1F691, C, S, T, D),
+                type("arrivee_hopital", "ARRIVEE HOPITAL", "🏥", 0x1F3E5, C, S, T, D),
+                type("disponible", "DISPONIBLE", "🟢", 0x1F7E2, T, D),
+                type("indisponible", "INDISPONIBLE", "🔴", 0x1F534, T, D),
+                type("rentre", "RENTRE", "🏠", 0x1F3E0, T, D),
+                type("police_ssl", "POLICE SSL", "👮", 0x1F46E, T, D),
+                type("gendarmerie_ssl", "GENDARMERIE SSL", "🏛️", 0x1F3DB, T, D),
+                type("smur_ssl", "SMUR SSL", "🚑", 0x1F691, T, D),
+                type("gdf_ssl", "GDF SSL", "⛽", 0x26FD, T, D),
+                type("cg_ssl", "CG SSL", "🏗️", 0x1F3D7, T, D),
+                type("dtt_ssl", "DTT SSL", "📋", 0x1F4CB, T, D),
+                type("dir_ssl", "DIR SSL", "🛣️", 0x1F6E3, T, D),
+                type("brig_verte_ssl", "Brig. Verte SSL", "🌿", 0x1F33F, T, D),
+                type("pol_muni_ssl", "Pol. Muni. SSL", "🚨", 0x1F6A8, T, D),
+                type("mairie_ssl", "Mairie SSL", "🏛️", 0x1F3DB, T, D),
+                type("releve_sar", "Relève SAR", "🛟", 0x1F6DF, T, D),
+                type("dispo_hors_secteur", "Dispo hors secteur", "📡", 0x1F4E1, T, D),
+                type("cai_chu", "CAI/CHU", "🏥", 0x1F3E5, C, S),
+                type("equipes_secouriste", "Équipes secouriste", "🚑", 0x1F691, C, S),
+                type("releve_sater_sans_signal", "Relevé SATER (sans signal)", "📡", 0x1F4E1, C, A),
+                type("releve_sater_avec_signal", "Relevé SATER (avec signal)", "📶", 0x1F4F6, C, A),
+                type("point_sar", "Point SAR", "🛟", 0x1F6DF, C, S, A, D),
+                // Secourisme — lot terrain
+                type("poste_secours", "Poste secours", "🏥", 0x1F3E5, S),
+                type("pma", "PMA", "🚑", 0x1F691, S, C),
+                type("dps", "DPS", "📋", 0x1F4CB, S),
+                type("zone_triage", "Zone triage", "🏷️", 0x1F3F7, S, C),
+                type("zav", "ZAV", "📍", 0x1F4CD, S),
+                type("victimes", "Victime(s)", "🚶", 0x1F6B6, S),
+                type("blesse_leger", "Blessé léger", "🩹", 0x1FA79, S),
+                type("blesse_grave", "Blessé grave", "🩸", 0x1FA78, S),
+                type("demande_renfort", "Demande renfort", "📢", 0x1F4E2, S, C),
+                type("fin_intervention", "Fin d'intervention", "✅", 0x2705, S),
+            )
 
         fun forCategory(category: BipperReportCategory): List<BipperReportType> =
             ALL.filter { category in it.categories }
 
-        private fun waypoint(
+        private fun type(
             id: String,
             label: String,
             emoji: String,
             icon: Int,
-            categories: Set<BipperReportCategory>,
-        ) = BipperReportType(id, label, emoji, icon, BipperReportKind.WAYPOINT, categories)
-
-        private fun status(
-            id: String,
-            label: String,
-            emoji: String,
-            icon: Int,
-            categories: Set<BipperReportCategory> =
-                setOf(
-                    BipperReportCategory.CRISES,
-                    BipperReportCategory.SECOURISTES,
-                    BipperReportCategory.STATUS,
-                ),
-        ) = BipperReportType(id, label, emoji, icon, BipperReportKind.STATUS, categories)
+            vararg categories: BipperReportCategory,
+        ) = BipperReportType(id, label, emoji, icon, categories.toSet())
     }
 }
 
@@ -139,8 +136,8 @@ data class BipperReportUiState(
     val type: BipperReportType = BipperReportType.forCategory(BipperReportCategory.ROUTES).first(),
     val radioHasPosition: Boolean = false,
     val terminalHasPosition: Boolean = false,
-    val baliseChannelIndex: Int? = null,
     val alerteChannelIndex: Int? = null,
+    val baliseChannelIndex: Int? = null,
     val isConnected: Boolean = false,
     val busy: Boolean = false,
 ) {
@@ -150,12 +147,9 @@ data class BipperReportUiState(
     val typesInCategory: List<BipperReportType>
         get() = BipperReportType.forCategory(category)
 
+    /** Button enabled when connected; GPS is resolved at send (hardware then phone). */
     val canSend: Boolean
-        get() =
-            isConnected &&
-                !busy &&
-                typesInCategory.isNotEmpty() &&
-                (type.kind == BipperReportKind.STATUS || canSendPosition)
+        get() = isConnected && !busy && typesInCategory.isNotEmpty()
 }
 
 @KoinViewModel
@@ -164,7 +158,6 @@ class BipperReportViewModel(
     private val radioConfigRepository: RadioConfigRepository,
     private val radioController: RadioController,
     private val locationService: LocationService,
-    private val sendMessageUseCase: SendMessageUseCase,
     private val snackbarManager: SnackbarManager,
 ) : ViewModel() {
     private val formState = MutableStateFlow(BipperReportUiState())
@@ -172,7 +165,7 @@ class BipperReportViewModel(
 
     private val channelIndexes =
         radioConfigRepository.channelSetFlow
-            .map { set -> findBaliseChannelIndex(set) to findAlerteChannelIndex(set) }
+            .map { findAlerteChannelIndex(it) to findBaliseChannelIndex(it) }
             .stateInWhileSubscribed(initialValue = null to null)
 
     private val radioHasPosition =
@@ -194,8 +187,8 @@ class BipperReportViewModel(
                 hasTerminalPos,
             ->
                 form.copy(
-                    baliseChannelIndex = channels.first,
-                    alerteChannelIndex = channels.second,
+                    alerteChannelIndex = channels.first,
+                    baliseChannelIndex = channels.second,
                     radioHasPosition = hasRadioPos,
                     terminalHasPosition = hasTerminalPos,
                     isConnected = connected,
@@ -204,13 +197,11 @@ class BipperReportViewModel(
             .stateInWhileSubscribed(initialValue = BipperReportUiState())
 
     init {
+        viewModelScope.launch { refreshTerminalPosition() }
         viewModelScope.launch {
+            // Keep phone GPS probed as fallback when hardware GPS is absent.
             radioHasPosition.collect { hasRadio ->
-                if (hasRadio) {
-                    terminalHasPosition.value = false
-                } else {
-                    refreshTerminalPosition()
-                }
+                if (!hasRadio) refreshTerminalPosition()
             }
         }
     }
@@ -242,21 +233,11 @@ class BipperReportViewModel(
 
             formState.update { it.copy(busy = true) }
             try {
-                when (state.type.kind) {
-                    BipperReportKind.STATUS -> sendStatus(state)
-                    BipperReportKind.WAYPOINT -> sendWaypoint(state)
-                }
+                sendWaypoint(state)
             } finally {
                 formState.update { it.copy(busy = false) }
             }
         }
-    }
-
-    private suspend fun sendStatus(state: BipperReportUiState) {
-        val channelIndex = state.alerteChannelIndex ?: 0
-        val contactKey = ContactKey.broadcast(channelIndex).value
-        sendMessageUseCase(state.type.label, contactKey)
-        snackbarManager.showSnackbar(message = "${resolveString(Res.string.bipper_report_sent)}: ${state.type.label}")
     }
 
     private suspend fun sendWaypoint(state: BipperReportUiState) {
@@ -265,23 +246,36 @@ class BipperReportViewModel(
             snackbarManager.showSnackbar(message = resolveString(Res.string.bipper_report_need_position))
             return
         }
-        val channelIndex = state.baliseChannelIndex ?: 0
+        // Dual TX: Alerte (7) pour pager/MQTT Gaulix + Fr_Balise (0) PortNum WAYPOINT_APP.
+        val alerteCh = state.alerteChannelIndex
+        if (alerteCh == null) {
+            snackbarManager.showSnackbar(message = resolveString(Res.string.bipper_send_no_alerte_channel))
+            return
+        }
+        val baliseCh = state.baliseChannelIndex ?: 0
         val name = "${state.type.emoji} ${state.type.label}".take(30)
         val description = "${state.type.label} (${resolved.sourceLabel})"
+        val waypointId = radioController.generatePacketId()
+        if (waypointId == 0) return
         val waypoint =
             Waypoint(
-                id = radioController.generatePacketId(),
+                id = waypointId,
                 latitude_i = resolved.latI,
                 longitude_i = resolved.lonI,
                 name = name,
                 description = description,
                 icon = state.type.iconCodepoint,
-                expire = Int.MAX_VALUE,
+                expire = 0, // never (protobuf convention; avoids ms/sec mixups on receivers)
             )
-        val contactKey = ContactKey.broadcast(channelIndex).value
-        val parsedKey = ContactKey(contactKey)
-        val packet = DataPacket(parsedKey.addressString, parsedKey.channel, waypoint)
-        if (waypoint.id != 0) {
+        for (channelIndex in linkedSetOf(alerteCh, baliseCh)) {
+            val contactKey = ContactKey.broadcast(channelIndex).value
+            val parsedKey = ContactKey(contactKey)
+            val packet =
+                DataPacket(parsedKey.addressString, parsedKey.channel, waypoint).apply {
+                    id = radioController.generatePacketId()
+                    wantAck = true
+                    priority = MeshPacket.Priority.ALERT.value
+                }
             radioController.sendMessage(packet)
         }
         snackbarManager.showSnackbar(message = resolveString(Res.string.bipper_report_sent))
@@ -289,43 +283,55 @@ class BipperReportViewModel(
 
     private data class ResolvedPosition(val latI: Int, val lonI: Int, val sourceLabel: String)
 
+    /**
+     * GPS order: (1) hardware / radio node, (2) smartphone. Returns null if neither is usable —
+     * caller must not send.
+     */
     private suspend fun resolvePosition(): ResolvedPosition? {
-        val pos = nodeRepository.ourNodeInfo.value?.validPosition
-        if (pos != null) {
-            return ResolvedPosition(pos.latitude_i ?: 0, pos.longitude_i ?: 0, "GPS radio")
+        val radio = nodeRepository.ourNodeInfo.value?.validPosition
+        if (radio != null) {
+            val latI = radio.latitude_i ?: 0
+            val lonI = radio.longitude_i ?: 0
+            if (latI != 0 && lonI != 0) {
+                return ResolvedPosition(latI, lonI, "GPS hardware")
+            }
         }
+
         val latLon = locationService.getCurrentLocation().toLatLonOrNull()
         if (latLon != null) {
             terminalHasPosition.value = true
-            return ResolvedPosition((latLon.first * 1e7).toInt(), (latLon.second * 1e7).toInt(), "GPS terminal")
+            return ResolvedPosition(
+                (latLon.first * 1e7).toInt(),
+                (latLon.second * 1e7).toInt(),
+                "GPS smartphone",
+            )
         }
         terminalHasPosition.value = false
         return null
     }
 
     private suspend fun refreshTerminalPosition() {
-        val latLon = locationService.getCurrentLocation().toLatLonOrNull()
-        terminalHasPosition.value = latLon != null
+        terminalHasPosition.value = locationService.getCurrentLocation().toLatLonOrNull() != null
     }
 
     private suspend fun resolveString(res: org.jetbrains.compose.resources.StringResource): String =
         org.jetbrains.compose.resources.getString(res)
 
     companion object {
-        fun findBaliseChannelIndex(channelSet: ChannelSet): Int? {
+        fun findAlerteChannelIndex(channelSet: ChannelSet): Int? {
             for (index in channelSet.settings.indices) {
                 val name = channelSet.getChannel(index)?.name ?: channelSet.settings[index].name
-                if (name.equals("Fr_Balise", ignoreCase = true) || name.equals("FrBalise", ignoreCase = true)) {
+                if (name.equals("Alerte", ignoreCase = true)) {
                     return index
                 }
             }
             return null
         }
 
-        fun findAlerteChannelIndex(channelSet: ChannelSet): Int? {
+        fun findBaliseChannelIndex(channelSet: ChannelSet): Int? {
             for (index in channelSet.settings.indices) {
                 val name = channelSet.getChannel(index)?.name ?: channelSet.settings[index].name
-                if (name.equals("Alerte", ignoreCase = true)) {
+                if (name.equals("Fr_Balise", ignoreCase = true) || name.equals("FrBalise", ignoreCase = true)) {
                     return index
                 }
             }

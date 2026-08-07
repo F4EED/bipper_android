@@ -501,7 +501,12 @@ fun MapView(
             val lock = if (pt.locked_to != 0) "\uD83D\uDD12" else ""
             val time = DateFormatter.formatDateTime(waypoint.time)
             val label = pt.name + " " + formatAgo((waypoint.time / 1000).toInt(), unknownText, nowText)
-            val emoji = String(Character.toChars(if (pt.icon == 0) 128205 else pt.icon))
+            val emoji =
+                try {
+                    String(Character.toChars(if (pt.icon == 0) 128205 else pt.icon))
+                } catch (_: IllegalArgumentException) {
+                    "\uD83D\uDCCD" // 📍
+                }
             val now = nowMillis
             val expireTimeMillis = pt.expire * 1000L
             val expireTimeStr =
