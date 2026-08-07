@@ -122,6 +122,13 @@ Flash M2 PC crise : `pio run -e thinknode_m2-gaulix -t upload --upload-port COMx
 
 ---
 
+## Identifiant application
+
+`APPLICATION_ID=org.germacrise.app` (pas `com.geeksville.mesh`) — évite le conflit de signature avec Meshtastic Play Store / F-Droid.
+
+- Release : `org.germacrise.app`
+- Debug fdroid : `org.germacrise.app.fdroid.debug`
+
 ## Build APK (debug fdroid)
 
 Prérequis : **JDK 25**, Android SDK, `local.properties` (voir `AGENTS.md` / `.skills/project-overview`).

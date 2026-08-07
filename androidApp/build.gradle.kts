@@ -203,7 +203,8 @@ ksp { arg("appfunctions:aggregateAppFunctions", "true") }
 
 androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
-        variant.flavorName?.let { flavor -> variant.applicationId.set("com.geeksville.mesh.$flavor.debug") }
+        val baseId = configProperties.getProperty("APPLICATION_ID")
+        variant.flavorName?.let { flavor -> variant.applicationId.set("$baseId.$flavor.debug") }
     }
 
     onVariants(selector().withBuildType("release")) { variant ->
