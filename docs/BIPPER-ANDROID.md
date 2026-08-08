@@ -129,9 +129,13 @@ Flash M2 PC crise : `pio run -e thinknode_m2-gaulix -t upload --upload-port COMx
 - Release : `org.germacrise.app`
 - Debug fdroid : `org.germacrise.app.fdroid.debug`
 
-## Build APK (debug fdroid)
+## Build APK (fdroid)
 
 Prérequis : **JDK 25**, Android SDK, `local.properties` (voir `AGENTS.md` / `.skills/project-overview`).
+
+`minSdk = 26` (Android 8+) — testé sur **Crosscall Core-X4** (Android 10 / API 29, Snapdragon 450, arm64-v8a).
+
+### Debug
 
 ```bat
 set JAVA_HOME=C:\Program Files\Microsoft\jdk-25.0.3.9-hotspot\
@@ -141,13 +145,54 @@ set VERSION_NAME=2.7.0-local
 gradlew.bat :androidApp:assembleFdroidDebug --no-daemon --no-configuration-cache
 ```
 
-APK :
-
 ```text
 androidApp/build/outputs/apk/fdroid/debug/androidApp-fdroid-universal-debug.apk
 ```
 
+### Release (signée GerMaCrise)
+
+Nécessite `keystore.properties` (non versionné). Variantes ABI + universal :
+
+```bat
+gradlew.bat :androidApp:assembleFdroidRelease --no-daemon --no-configuration-cache
+```
+
+```text
+androidApp/build/outputs/apk/fdroid/release/androidApp-fdroid-universal-release.apk
+androidApp/build/outputs/apk/fdroid/release/androidApp-fdroid-arm64-v8a-release.apk
+androidApp/build/outputs/apk/fdroid/release/androidApp-fdroid-armeabi-v7a-release.apk
+```
+
 Espace disque recommandé : **≥ 15 Go** libres pour un build propre.
+
+---
+
+## Installation sur téléphone
+
+GerMaCrise (`org.germacrise.app`) peut coexister avec Meshtastic officiel (`com.geeksville.mesh`).
+
+### Via ADB (recommandé)
+
+1. Paramètres → À propos → taper 7× sur **Numéro de build** (parfois sous **Infos logicielles**)
+2. Système → Options pour les développeurs → **Débogage USB**
+3. Brancher en **MTP / transfert de fichiers** (pas charge seule / stockage de masse seul)
+4. Accepter « Autoriser le débogage USB ? » sur le téléphone
+
+```bat
+set ANDROID_HOME=C:\Android\Sdk
+adb install -r -t androidApp\build\outputs\apk\fdroid\release\androidApp-fdroid-universal-release.apk
+```
+
+### Via fichier APK (sans PC)
+
+1. Copier l’APK **universal** dans **Téléchargements** (mémoire **interne**, pas carte SD)
+2. Paramètres → Accès spécial → **Installer des applis inconnues** → autoriser **Fichiers**
+3. Ouvrir l’APK depuis Téléchargements
+4. Si une ancienne GerMaCrise est présente avec une autre signature : la **désinstaller** d’abord
+
+### « Application non installée » sans détail
+
+Sur certains Crosscall (ex. Core-X4 Android 10), l’install via le gestionnaire de fichiers / SD échoue avec ce message générique alors que l’APK est valide. Contournement : **`adb install`** (ci-dessus). Vérifier aussi : espace libre `/data`, APK non corrompu, sources inconnues autorisées pour l’appli qui ouvre le fichier.
 
 ---
 

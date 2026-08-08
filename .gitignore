@@ -101,3 +101,9 @@ build-scan-*.scan
 
 # Agent session handoff log — local-only scratch, not version-controlled
 .agent_memory/
+
+# Local APK copies / Gradle OOM dumps / build logs at repo root
+/*.apk
+/hs_err_pid*.log
+/replay_pid*.log
+/build-apk*.log
