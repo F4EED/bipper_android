@@ -53,6 +53,7 @@ enum class BipperReportCategory {
     SECOURISME,
     CRISE,
     ADRASEC,
+    METEO,
 }
 
 data class BipperReportType(
@@ -69,6 +70,7 @@ data class BipperReportType(
         private val T = BipperReportCategory.STATUS
         private val A = BipperReportCategory.ADRASEC
         private val D = BipperReportCategory.SDIS
+        private val M = BipperReportCategory.METEO
 
         /** Aligned with web reportTypes.ts / Signalement GerMaCrise_v1.xlsx */
         val ALL: List<BipperReportType> =
@@ -117,6 +119,18 @@ data class BipperReportType(
                 type("blesse_grave", "Blessé grave", "🩸", 0x1FA78, S),
                 type("demande_renfort", "Demande renfort", "📢", 0x1F4E2, S, C),
                 type("fin_intervention", "Fin d'intervention", "✅", 0x2705, S),
+                // Météo — conditions du moment
+                type("pluie", "Pluie", "🌧️", 0x1F327, M),
+                type("pluie_forte", "Pluie forte", "💧", 0x1F4A7, M),
+                type("orage", "Orage", "⛈️", 0x26C8, M),
+                type("fort_orage", "Fort orage", "⚡", 0x26A1, M),
+                type("brouillard", "Brouillard", "🌫️", 0x1F32B, M),
+                type("neige", "Neige", "❄️", 0x2744, M),
+                type("grele", "Grêle", "🧊", 0x1F9CA, M),
+                type("vent_fort", "Vent fort", "💨", 0x1F4A8, M),
+                type("canicule", "Canicule", "🥵", 0x1F975, M),
+                type("gel", "Gel", "🥶", 0x1F976, M),
+                type("verglas", "Verglas", "⚠️", 0x26A0, M),
             )
 
         fun forCategory(category: BipperReportCategory): List<BipperReportType> =

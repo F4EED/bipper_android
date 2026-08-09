@@ -157,6 +157,7 @@
     <string name="bipper_report_category_secourisme">Secourisme</string>
     <string name="bipper_report_category_crise">Crise</string>
     <string name="bipper_report_category_adrasec">ADRASEC</string>
+    <string name="bipper_report_category_meteo">Météo</string>
     <string name="bipper_report_category_empty">Aucun signalement dans cette catégorie pour le moment.</string>
     <string name="bipper_report_pos_app">GPS application Android</string>
     <string name="bipper_report_pos_label">Source de position</string>

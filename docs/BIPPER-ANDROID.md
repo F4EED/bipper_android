@@ -48,16 +48,17 @@ Implémentation shell : `MeshtasticNavigationSuite` + `LocalOpenBipperAlertSend`
 
 ### GerMaCrise — onglets
 
-1. **Signalement** (1er, défaut) — catégories **Routes / Status / SDIS / Secourisme / Crise / ADRASEC** (matrice Excel + lot Secourisme, aligné web).
+1. **Signalement** (1er, défaut) — catégories **Routes / Status / SDIS / Météo / Secourisme / Crise / ADRASEC** (matrice Excel + lot Secourisme + Météo, aligné web).
 2. **Message** — composeur `#alerte [N] …` (canal Alerte ou DM).
 3. **Alertes** — historique émises / en cours / clôturées (DataStore).
 4. **ACK lecture** — parse des `Pager ACK alerte [#N] JJ/MM HH:MM[ — text][ | lat lon]`.
 
 ### Signalement — catégories (aligné web)
 
-Matrice `Signalement GerMaCrise_v1.xlsx` (boutons multi-onglets) + lot Secourisme (Poste secours, PMA, DPS, Zone triage, ZAV, Victime(s), Blessé léger/grave, Demande renfort, Fin d’intervention).
+Matrice `Signalement GerMaCrise_v1.xlsx` (boutons multi-onglets) + lot Secourisme (Poste secours, PMA, DPS, Zone triage, ZAV, Victime(s), Blessé léger/grave, Demande renfort, Fin d’intervention) + lot **Météo** (Pluie, Pluie forte, Orage, Fort orage, Brouillard, Neige, Grêle, Vent fort, Canicule, Gel, Verglas).
 
-Payload : `PortNum.WAYPOINT_APP` (= 8). Code : `BipperReportViewModel.kt` (double TX Fr_Balise puis Alerte, pause 500 ms).
+Payload : `PortNum.WAYPOINT_APP` (= 8). Code : `BipperReportViewModel.kt` (double TX Fr_Balise puis Alerte, pause 500 ms).  
+Onglet **Météo** : mêmes envois que les autres catégories (`BipperReportCategory.METEO`).
 
 **MQTT** : le **PC crise** ne publie pas MQTT en usine ; uplink via **passerelle MQTT dédiée** (`module.mqtt.enabled` + uplink **Alerte** + portée LoRa). Checklist : firmware `docs/ECOSYSTEME-GAULIX.md` § Checklist diagnostic MQTT.
 

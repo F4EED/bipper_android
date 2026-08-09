@@ -47,6 +47,7 @@ import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.bipper_report_category_adrasec
 import org.meshtastic.core.resources.bipper_report_category_crise
 import org.meshtastic.core.resources.bipper_report_category_empty
+import org.meshtastic.core.resources.bipper_report_category_meteo
 import org.meshtastic.core.resources.bipper_report_category_routes
 import org.meshtastic.core.resources.bipper_report_category_sdis
 import org.meshtastic.core.resources.bipper_report_category_secourisme
@@ -116,6 +117,12 @@ fun BipperReportTab(viewModel: BipperReportViewModel, modifier: Modifier = Modif
                         label = stringResource(Res.string.bipper_report_category_sdis),
                         selected = state.category == BipperReportCategory.SDIS,
                         onClick = { viewModel.setCategory(BipperReportCategory.SDIS) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    CategoryChip(
+                        label = stringResource(Res.string.bipper_report_category_meteo),
+                        selected = state.category == BipperReportCategory.METEO,
+                        onClick = { viewModel.setCategory(BipperReportCategory.METEO) },
                         modifier = Modifier.weight(1f),
                     )
                 }
