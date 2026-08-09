@@ -18,6 +18,7 @@ package org.meshtastic.feature.settings.bipper
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -246,7 +247,7 @@ class BipperReportViewModel(
             snackbarManager.showSnackbar(message = resolveString(Res.string.bipper_report_need_position))
             return
         }
-        // Dual TX: Alerte (7) pour pager/MQTT Gaulix + Fr_Balise (0) PortNum WAYPOINT_APP.
+        // Dual TX WAYPOINT_APP: Fr_Balise (carte / mesh) puis Alerte (pager / MQTT).
         val alerteCh = state.alerteChannelIndex
         if (alerteCh == null) {
             snackbarManager.showSnackbar(message = resolveString(Res.string.bipper_send_no_alerte_channel))
@@ -267,18 +268,27 @@ class BipperReportViewModel(
                 icon = state.type.iconCodepoint,
                 expire = 0, // never (protobuf convention; avoids ms/sec mixups on receivers)
             )
-        for (channelIndex in linkedSetOf(alerteCh, baliseCh)) {
+        // Fr_Balise d'abord. wantAck=false : un broadcast wantAck peut saturer la file radio
+        // et faire perdre le 2e paquet (symptôme : MQTT/ami ne voit que Alerte).
+        val channelsToSend = listOf(baliseCh, alerteCh).distinct()
+        for ((i, channelIndex) in channelsToSend.withIndex()) {
             val contactKey = ContactKey.broadcast(channelIndex).value
             val parsedKey = ContactKey(contactKey)
             val packet =
                 DataPacket(parsedKey.addressString, parsedKey.channel, waypoint).apply {
                     id = radioController.generatePacketId()
-                    wantAck = true
+                    wantAck = false
                     priority = MeshPacket.Priority.ALERT.value
                 }
             radioController.sendMessage(packet)
+            if (i < channelsToSend.lastIndex) {
+                delay(DUAL_TX_GAP_MS)
+            }
         }
-        snackbarManager.showSnackbar(message = resolveString(Res.string.bipper_report_sent))
+        snackbarManager.showSnackbar(
+            message =
+            "${resolveString(Res.string.bipper_report_sent)} · Fr_Balise ch$baliseCh + Alerte ch$alerteCh",
+        )
     }
 
     private data class ResolvedPosition(val latI: Int, val lonI: Int, val sourceLabel: String)
@@ -318,6 +328,9 @@ class BipperReportViewModel(
         org.jetbrains.compose.resources.getString(res)
 
     companion object {
+        /** Pause between the two LoRa TX so the radio queue can flush. */
+        private const val DUAL_TX_GAP_MS = 500L
+
         fun findAlerteChannelIndex(channelSet: ChannelSet): Int? {
             for (index in channelSet.settings.indices) {
                 val name = channelSet.getChannel(index)?.name ?: channelSet.settings[index].name

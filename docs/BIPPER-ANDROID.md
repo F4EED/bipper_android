@@ -20,7 +20,7 @@ Application coordinateur / companion Meshtastic étendue pour le réseau **Gauli
 
 - **Gestion des alertes** (`#alerte`, `#secours`, `#vigilance`, `#info`, `#fin`) avec **nº**, **multi-entités**, historique et **ACK lecture** ;
 - paramétrer un Bipper connecté (tags **T1–T10**, code, status, bips) ;
-- **Signalement** : tous les boutons → **waypoint** (PortNum 8) sur **Alerte** (7) **et** **Fr_Balise** (0), priorité **ALERT**, GPS requis ;
+- **Signalement** : tous les boutons → **waypoint** (PortNum 8) sur **Fr_Balise** (0) puis **Alerte** (7), priorité **ALERT**, `wantAck=false`, GPS requis ;
 - accès rapide à la gestion des alertes depuis **n’importe quel onglet**.
 
 ---
@@ -57,7 +57,7 @@ Implémentation shell : `MeshtasticNavigationSuite` + `LocalOpenBipperAlertSend`
 
 Matrice `Signalement GerMaCrise_v1.xlsx` (boutons multi-onglets) + lot Secourisme (Poste secours, PMA, DPS, Zone triage, ZAV, Victime(s), Blessé léger/grave, Demande renfort, Fin d’intervention).
 
-Payload : `PortNum.WAYPOINT_APP` (= 8). Code : `BipperReportViewModel.kt` (double `sendWaypoint` Alerte + Fr_Balise).
+Payload : `PortNum.WAYPOINT_APP` (= 8). Code : `BipperReportViewModel.kt` (double TX Fr_Balise puis Alerte, pause 500 ms).
 
 **MQTT** : le **PC crise** ne publie pas MQTT en usine ; uplink via **passerelle MQTT dédiée** (`module.mqtt.enabled` + uplink **Alerte** + portée LoRa). Checklist : firmware `docs/ECOSYSTEME-GAULIX.md` § Checklist diagnostic MQTT.
 
