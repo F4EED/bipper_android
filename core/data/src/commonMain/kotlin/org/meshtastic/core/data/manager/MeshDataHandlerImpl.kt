@@ -382,6 +382,8 @@ class MeshDataHandlerImpl(
                             "to=${dataPacket.to} contactKey=$contactKey" +
                             " (already have ${existingPackets.size} packet(s))"
                     }
+                    // Still raise pager alarm — OEM redelivery / store&forward must wake the phone UI.
+                    maybeTriggerPagerAlertAlarm(dataPacket, contactKey, fromLocal)
                     return@handledLaunch
                 }
 
@@ -430,6 +432,9 @@ class MeshDataHandlerImpl(
             }
         }
         val alertText = tokens.joinToString(" ").trim()
+        Logger.i {
+            "PagerAlertAlarm: trigger kind=$kindWire id=$alertId contactKey=$contactKey wire=$wire"
+        }
         incomingPagerAlertAlarmer.onIncomingAlert(
             IncomingPagerAlertEvent(
                 wireText = wire,

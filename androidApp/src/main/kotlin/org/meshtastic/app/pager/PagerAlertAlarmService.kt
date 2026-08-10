@@ -29,7 +29,9 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -68,7 +70,7 @@ class PagerAlertAlarmService : Service() {
                 return START_NOT_STICKY
             }
             ACTION_START, null -> {
-                val event = intent?.toEvent() ?: activeEvent
+                val event = parseEvent(intent) ?: activeEvent
                 if (event == null) {
                     stopSelf()
                     return START_NOT_STICKY
@@ -204,17 +206,50 @@ class PagerAlertAlarmService : Service() {
     }
 
     private fun launchFullScreen(event: IncomingPagerAlertEvent) {
-        val activityIntent =
-            Intent(this, PagerAlertAlarmActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                putExtras(eventExtras(event))
+        // App already showing Compose overlay — do not stack a second full-screen Activity.
+        if (AndroidIncomingPagerAlertAlarmer.isAppInForeground()) {
+            Logger.i { "PagerAlertAlarm: skip Activity launch (overlay foreground)" }
+            return
+        }
+        val activityIntent = fullScreenActivityIntent(event)
+        val pending =
+            PendingIntent.getActivity(
+                this,
+                NOTIFICATION_ID,
+                activityIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        // Crosscall / OEM: PendingIntent.send() is more reliable than startActivity from FGS.
+        val launch = {
+            try {
+                pending.send()
+                Logger.i { "PagerAlertAlarm: PendingIntent.send OK" }
+            } catch (e: Exception) {
+                Logger.w(e) { "PagerAlertAlarm: PendingIntent.send failed" }
+                try {
+                    startActivity(activityIntent)
+                    Logger.i { "PagerAlertAlarm: startActivity OK" }
+                } catch (e2: Exception) {
+                    Logger.e(e2) { "PagerAlertAlarm: startActivity failed (tap notification for red UI)" }
+                }
             }
-        try {
-            startActivity(activityIntent)
-        } catch (e: Exception) {
-            Logger.w(e) { "PagerAlertAlarm: startActivity failed (fullScreenIntent still posted)" }
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            launch()
+        } else {
+            Handler(Looper.getMainLooper()).post(launch)
         }
     }
+
+    private fun fullScreenActivityIntent(event: IncomingPagerAlertEvent): Intent =
+        Intent(this, PagerAlertAlarmActivity::class.java).apply {
+            flags =
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or
+                    Intent.FLAG_ACTIVITY_NO_USER_ACTION
+            putExtras(eventExtras(event))
+        }
 
     private fun ensureChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -248,10 +283,7 @@ class PagerAlertAlarmService : Service() {
             PendingIntent.getActivity(
                 this,
                 NOTIFICATION_ID,
-                Intent(this, PagerAlertAlarmActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                    putExtras(eventExtras(event))
-                },
+                fullScreenActivityIntent(event),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
         val title = getString(Res.string.bipper_incoming_title)
@@ -263,19 +295,22 @@ class PagerAlertAlarmService : Service() {
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText("${event.kindWire.uppercase()}\n$body"))
             .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            // CALL category: OEMs treat full-screen intents closer to incoming-call / FR-Alerte.
+            .setCategory(NotificationCompat.CATEGORY_CALL)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setAutoCancel(false)
             .setContentIntent(fullScreen)
             .setFullScreenIntent(fullScreen, true)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
     }
 
     companion object {
         const val ACTION_START = "org.meshtastic.app.pager.START"
         const val ACTION_STOP = "org.meshtastic.app.pager.STOP"
-        const val CHANNEL_ID = "gaulix_pager_incoming_alerts"
+        /** New id: previous channel was rate-limited/muted by the system on Crosscall. */
+        const val CHANNEL_ID = "gaulix_fr_alerte_v2"
         const val NOTIFICATION_ID = 0x50414745 // 'PAGE'
 
         const val EXTRA_WIRE = "wire"
@@ -299,6 +334,7 @@ class PagerAlertAlarmService : Service() {
         }
 
         fun stop(context: Context) {
+            PagerAlertAlarmScheduler.cancel(context.applicationContext)
             val intent = Intent(context, PagerAlertAlarmService::class.java).apply { action = ACTION_STOP }
             // startService is enough to deliver STOP even if not yet foregrounded
             context.startService(intent)
@@ -316,19 +352,20 @@ class PagerAlertAlarmService : Service() {
                 putString(EXTRA_CONTACT, event.contactKey)
             }
 
-        private fun Intent.toEvent(): IncomingPagerAlertEvent? {
-            val wire = getStringExtra(EXTRA_WIRE) ?: return null
-            val kind = getStringExtra(EXTRA_KIND) ?: return null
-            val id = getIntExtra(EXTRA_ALERT_ID, NO_ALERT_ID)
+        fun parseEvent(intent: Intent?): IncomingPagerAlertEvent? {
+            if (intent == null) return null
+            val wire = intent.getStringExtra(EXTRA_WIRE) ?: return null
+            val kind = intent.getStringExtra(EXTRA_KIND) ?: return null
+            val id = intent.getIntExtra(EXTRA_ALERT_ID, NO_ALERT_ID)
             return IncomingPagerAlertEvent(
                 wireText = wire,
                 kindWire = kind,
                 alertId = id.takeIf { it > 0 }?.toUInt(),
-                alertText = getStringExtra(EXTRA_TEXT).orEmpty(),
-                senderName = getStringExtra(EXTRA_SENDER).orEmpty(),
-                fromNodeId = getStringExtra(EXTRA_FROM).orEmpty(),
-                channelIndex = getIntExtra(EXTRA_CHANNEL, 0),
-                contactKey = getStringExtra(EXTRA_CONTACT).orEmpty(),
+                alertText = intent.getStringExtra(EXTRA_TEXT).orEmpty(),
+                senderName = intent.getStringExtra(EXTRA_SENDER).orEmpty(),
+                fromNodeId = intent.getStringExtra(EXTRA_FROM).orEmpty(),
+                channelIndex = intent.getIntExtra(EXTRA_CHANNEL, 0),
+                contactKey = intent.getStringExtra(EXTRA_CONTACT).orEmpty(),
             )
         }
     }

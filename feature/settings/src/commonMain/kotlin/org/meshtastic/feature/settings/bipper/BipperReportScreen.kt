@@ -21,13 +21,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -85,21 +86,21 @@ fun BipperReportTab(viewModel: BipperReportViewModel, modifier: Modifier = Modif
     val columns = 4
 
     Column(
-        modifier = modifier.padding(12.dp).verticalScroll(rememberScrollState()).fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier.padding(8.dp).verticalScroll(rememberScrollState()).fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(10.dp),
+            shape = RoundedCornerShape(8.dp),
             color = MaterialTheme.colorScheme.surfaceVariant,
         ) {
             Column(
-                modifier = Modifier.padding(4.dp).fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.padding(3.dp).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     CategoryChip(
                         label = stringResource(Res.string.bipper_report_category_routes),
@@ -128,7 +129,7 @@ fun BipperReportTab(viewModel: BipperReportViewModel, modifier: Modifier = Modif
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     CategoryChip(
                         label = stringResource(Res.string.bipper_report_category_secourisme),
@@ -163,7 +164,7 @@ fun BipperReportTab(viewModel: BipperReportViewModel, modifier: Modifier = Modif
             types.chunked(columns).forEach { rowTypes ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     rowTypes.forEach { type ->
                         ReportTypeIconButton(
@@ -182,7 +183,7 @@ fun BipperReportTab(viewModel: BipperReportViewModel, modifier: Modifier = Modif
 
         Text(
             text = stringResource(Res.string.bipper_report_hint_waypoint),
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.labelSmall,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth(),
@@ -191,9 +192,13 @@ fun BipperReportTab(viewModel: BipperReportViewModel, modifier: Modifier = Modif
         Button(
             onClick = viewModel::send,
             enabled = state.canSend,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
+            contentPadding = ButtonDefaults.ContentPadding,
         ) {
-            Text("${state.type.emoji}  ${stringResource(Res.string.bipper_report_submit)}")
+            Text(
+                text = "${state.type.emoji}  ${stringResource(Res.string.bipper_report_submit)}",
+                style = MaterialTheme.typography.labelLarge,
+            )
         }
     }
 }
@@ -207,21 +212,21 @@ private fun CategoryChip(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(8.dp),
+        modifier = modifier.heightIn(min = 28.dp),
+        shape = RoundedCornerShape(6.dp),
         color =
         if (selected) {
             MaterialTheme.colorScheme.primary
         } else {
             MaterialTheme.colorScheme.surface
         },
-        tonalElevation = if (selected) 2.dp else 0.dp,
+        tonalElevation = if (selected) 1.dp else 0.dp,
     ) {
         Text(
             text = label,
-            modifier = Modifier.padding(vertical = 10.dp).fillMaxWidth(),
+            modifier = Modifier.padding(horizontal = 2.dp, vertical = 5.dp).fillMaxWidth(),
             textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelSmall,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             color =
             if (selected) {
@@ -244,14 +249,14 @@ private fun ReportTypeIconButton(
 ) {
     val border =
         if (selected) {
-            BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+            BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
         } else {
             BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         }
     Surface(
         onClick = onClick,
-        modifier = modifier.aspectRatio(1f),
-        shape = RoundedCornerShape(8.dp),
+        modifier = modifier.heightIn(min = 52.dp, max = 64.dp),
+        shape = RoundedCornerShape(6.dp),
         color =
         if (selected) {
             MaterialTheme.colorScheme.primaryContainer
@@ -259,21 +264,21 @@ private fun ReportTypeIconButton(
             MaterialTheme.colorScheme.surface
         },
         border = border,
-        tonalElevation = if (selected) 2.dp else 0.dp,
+        tonalElevation = if (selected) 1.dp else 0.dp,
     ) {
         Column(
-            modifier = Modifier.padding(4.dp).fillMaxWidth(),
+            modifier = Modifier.padding(horizontal = 2.dp, vertical = 4.dp).fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Text(text = type.emoji, fontSize = 22.sp)
+            Text(text = type.emoji, fontSize = 16.sp)
             Text(
                 text = type.label,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 11.sp),
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 2.dp),
+                modifier = Modifier.padding(top = 1.dp),
             )
         }
     }

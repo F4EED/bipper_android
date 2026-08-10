@@ -164,12 +164,12 @@
     <string name="bipper_gaulix_tag_title">Appartenance aux entités (T1–T10)</string>
     <string name="bipper_gaulix_title">Pager Gaulix</string>
     <string name="bipper_gaulix_usb_hint">Firmware v1.11+ : #alerte 42 texte #SDIS42 #test / #fin 42. Sans #entité → tous les bippers.</string>
-    <string name="bipper_incoming_ack_button">Acquitter (ACK lecture)</string>
+    <string name="bipper_incoming_ack_button">J\'ai pris connaissance</string>
     <string name="bipper_incoming_ack_failed">Échec d\'envoi de l\'ACK — réessayez.</string>
-    <string name="bipper_incoming_ack_sending">Envoi de l\'ACK…</string>
-    <string name="bipper_incoming_alarm_channel">Alertes pager Gaulix (alarme)</string>
+    <string name="bipper_incoming_ack_sending">Envoi de l\'acquittement…</string>
+    <string name="bipper_incoming_alarm_channel">FR-Alerte GerMaCrise (alarme)</string>
     <string name="bipper_incoming_from">De %1$s</string>
-    <string name="bipper_incoming_notification">Alerte Gaulix — appuyer pour ouvrir</string>
+    <string name="bipper_incoming_notification">ALERTE GerMaCrise — ouvrir le message</string>
     <string name="bipper_incoming_title">ALERTE</string>
     <string name="bipper_nav_alerts">GerMaCrise</string>
     <string name="bipper_nav_config">Paramétrer le Bipper</string>

@@ -185,6 +185,8 @@ class PagerAlertAlarmActivity : AppCompatActivity() {
                     isEnabled = false
                     text = getString(Res.string.bipper_incoming_ack_sending)
                     errorView.visibility = android.view.View.GONE
+                    // Stop siren on first tap (do not wait for mesh ACK).
+                    PagerAlertAlarmService.stop(applicationContext)
                     lifecycleScope.launch {
                         val ok = sendAckAndFinish(alertId?.toUInt(), ackText, channelIndex)
                         if (!ok) {
@@ -224,14 +226,13 @@ class PagerAlertAlarmActivity : AppCompatActivity() {
         }
     }
 
-    /** Sends `Pager ACK alerte …` on the Alerte channel (fallback: RX channel), then stops the alarm. */
+    /** Sends `Pager ACK alerte …` on the Alerte channel (fallback: RX channel), then closes UI. */
     private suspend fun sendAckAndFinish(alertId: UInt?, alertText: String, fallbackChannel: Int): Boolean =
         try {
             val channelSet = radioConfigRepository.channelSetFlow.first()
             val alerteIndex = findAlerteChannelIndex(channelSet) ?: fallbackChannel
             val ackWire = formatPagerAck(alertId = alertId, text = alertText)
             sendMessageUseCase(ackWire, ContactKey.broadcast(alerteIndex).value)
-            PagerAlertAlarmService.stop(applicationContext)
             finish()
             true
         } catch (e: Exception) {

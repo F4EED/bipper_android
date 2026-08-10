@@ -19,7 +19,7 @@
 Application coordinateur / companion Meshtastic étendue pour le réseau **Gaulix** :
 
 - **Gestion des alertes** (`#alerte`, `#secours`, `#vigilance`, `#info`, `#fin`) avec **nº**, **multi-entités**, historique et **ACK lecture** ;
-- **Réception d’alerte** : sortie de veille, écran plein (texte jaune sur fond rouge), son d’alarme en boucle jusqu’à **ACK lecture** (`Pager ACK alerte…` sur canal Alerte) ;
+- **Réception d’alerte** : style type FR-Alerte — son d’alarme fort, overlay / plein écran (texte jaune sur fond rouge), bouton **J'ai pris connaissance** → `Pager ACK alerte…` sur canal Alerte ;
 - paramétrer un Bipper connecté (tags **T1–T10**, code, status, bips) ;
 - **Signalement** : tous les boutons → **waypoint** (PortNum 8) sur **Fr_Balise** (0) puis **Alerte** (7), priorité **ALERT**, `wantAck=false`, GPS requis ;
 - accès rapide à la gestion des alertes depuis **n’importe quel onglet**.
@@ -58,9 +58,9 @@ Implémentation shell : `MeshtasticNavigationSuite` + `LocalOpenBipperAlertSend`
 
 À la réception d’un message `#alerte` / `#secours` / `#vigilance` / `#info` (pas `#fin`, pas l’écho local) :
 
-1. Service premier plan `PagerAlertAlarmService` — son `meshtastic_alert` en boucle (USAGE_ALARM, volume max) + vibration jusqu’à ACK.
-2. Sortie de veille / écran allumé + activité `PagerAlertAlarmActivity` (plein écran, texte jaune sur fond rouge).
-3. Bouton **Acquitter (ACK lecture)** → envoie `Pager ACK alerte…` sur le canal **Alerte** (sinon canal de réception) puis coupe l’alarme.
+1. Service premier plan `PagerAlertAlarmService` — son `meshtastic_alert` en boucle (USAGE_ALARM, volume max) + vibration.
+2. UI rouge plein écran : **overlay Compose** si GerMaCrise est au premier plan ; sinon réveil type `AlarmClock` + `PagerAlertAlarmActivity` (meilleure percée OEM / Crosscall).
+3. Bouton **J'ai pris connaissance** → coupe la sonnerie **immédiatement**, envoie `Pager ACK alerte…` sur le canal **Alerte** (sinon canal de réception), ferme l’UI.
 
 Le message reste aussi dans le chat / notification classique (comportement inchangé). Les `Pager ACK` / `Pager OK|ERR|Gaulix` restent filtrés du chat et visibles dans l’onglet ACK.
 

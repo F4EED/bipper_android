@@ -33,6 +33,7 @@ import co.touchlab.kermit.Logger
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.meshtastic.app.BuildConfig
+import org.meshtastic.app.pager.IncomingPagerAlertOverlay
 import org.meshtastic.core.model.ConnectionState
 import org.meshtastic.core.model.service.LockdownState
 import org.meshtastic.core.navigation.NodesRoute
@@ -76,6 +77,7 @@ fun MainScreen() {
     AndroidAppVersionCheck(viewModel)
 
     val lockdownState by viewModel.lockdownState.collectAsStateWithLifecycle()
+    IncomingPagerAlertOverlay()
     LockdownDialog(
         lockdownState = lockdownState,
         onSubmit = { passphrase, boots, hours, sessionMinutes ->

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -50,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.meshtastic.core.domain.bipper.PagerAlertKind
@@ -111,25 +113,25 @@ fun BipperAlertSendScreen(viewModel: BipperAlertSendViewModel, onBack: () -> Uni
     ) { padding ->
         Column(modifier = Modifier.padding(padding).fillMaxSize()) {
             PrimaryTabRow(selectedTabIndex = state.selectedTab.ordinal) {
-                Tab(
+                CompactGerMaTab(
                     selected = state.selectedTab == BipperAlertManageTab.REPORT,
                     onClick = { viewModel.setSelectedTab(BipperAlertManageTab.REPORT) },
-                    text = { Text(stringResource(Res.string.bipper_tab_report)) },
+                    label = stringResource(Res.string.bipper_tab_report),
                 )
-                Tab(
+                CompactGerMaTab(
                     selected = state.selectedTab == BipperAlertManageTab.MESSAGE,
                     onClick = { viewModel.setSelectedTab(BipperAlertManageTab.MESSAGE) },
-                    text = { Text(stringResource(Res.string.bipper_tab_message)) },
+                    label = stringResource(Res.string.bipper_tab_message),
                 )
-                Tab(
+                CompactGerMaTab(
                     selected = state.selectedTab == BipperAlertManageTab.ALERTS,
                     onClick = { viewModel.setSelectedTab(BipperAlertManageTab.ALERTS) },
-                    text = { Text(stringResource(Res.string.bipper_tab_alerts)) },
+                    label = stringResource(Res.string.bipper_tab_alerts),
                 )
-                Tab(
+                CompactGerMaTab(
                     selected = state.selectedTab == BipperAlertManageTab.ACKS,
                     onClick = { viewModel.setSelectedTab(BipperAlertManageTab.ACKS) },
-                    text = { Text(stringResource(Res.string.bipper_tab_acks)) },
+                    label = stringResource(Res.string.bipper_tab_acks),
                 )
             }
             when (state.selectedTab) {
@@ -351,6 +353,23 @@ private fun AcksListTab(acks: List<BipperAckRow>) {
             }
         }
     }
+}
+
+@Composable
+private fun CompactGerMaTab(selected: Boolean, onClick: () -> Unit, label: String) {
+    Tab(
+        selected = selected,
+        onClick = onClick,
+        modifier = Modifier.height(36.dp),
+        text = {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontSize = 12.sp,
+                maxLines = 1,
+            )
+        },
+    )
 }
 
 @Composable
