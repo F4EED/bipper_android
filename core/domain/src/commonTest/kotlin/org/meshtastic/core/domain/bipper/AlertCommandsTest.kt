@@ -124,6 +124,29 @@ class AlertCommandsTest {
     }
 
     @Test
+    fun formatPagerAckRoundTripWithIdTextAndGps() {
+        val wire =
+            formatPagerAck(
+                alertId = 42u,
+                timeLabel = "31/07 10:35",
+                text = "incendie hall",
+                latitude = 45.12345,
+                longitude = 4.56789,
+            )
+        assertEquals("Pager ACK alerte #42 31/07 10:35 — incendie hall | 45.12345N 4.56789E", wire)
+        val ack = parsePagerAck(wire)!!
+        assertEquals(42u, ack.alertId)
+        assertEquals("incendie hall", ack.text)
+        assertEquals(45.12345, ack.latitude!!, 1e-6)
+        assertEquals(4.56789, ack.longitude!!, 1e-6)
+    }
+
+    @Test
+    fun formatPagerAckMinimal() {
+        assertEquals("Pager ACK alerte 01/01 00:01", formatPagerAck(timeLabel = "01/01 00:01"))
+    }
+
+    @Test
     fun parsePagerAckInvalid() {
         assertNull(parsePagerAck("Pager OK #tagset"))
         assertNull(parsePagerAck("hello"))

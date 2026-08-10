@@ -16,6 +16,11 @@
  */
 package org.meshtastic.core.domain.bipper
 
+import kotlinx.datetime.Clock
+import kotlinx.datetime.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+
 /** Wire kinds for Gaulix pager text commands (`#alerte`, `#secours`, …). */
 enum class PagerAlertKind(val wire: String) {
     ALERTE("alerte"),
@@ -170,4 +175,54 @@ fun parsePagerAck(raw: String): PagerAck? {
         longitude = longitude,
         raw = trimmed,
     )
+}
+
+/** JJ/MM HH:MM label for [formatPagerAck], using the device local timezone by default. */
+fun formatPagerAckTimeLabel(
+    instant: Instant = Clock.System.now(),
+    timeZone: TimeZone = TimeZone.currentSystemDefault(),
+): String {
+    val dt = instant.toLocalDateTime(timeZone)
+    val day = dt.dayOfMonth.toString().padStart(2, '0')
+    val month = dt.monthNumber.toString().padStart(2, '0')
+    val hour = dt.hour.toString().padStart(2, '0')
+    val minute = dt.minute.toString().padStart(2, '0')
+    return "$day/$month $hour:$minute"
+}
+
+/**
+ * Build wire text for a phone / bipper read-ACK.
+ *
+ * Wire: `Pager ACK alerte [#N] JJ/MM HH:MM[ — text][ | latN/S lonE/W]`
+ */
+fun formatPagerAck(
+    alertId: UInt? = null,
+    timeLabel: String = formatPagerAckTimeLabel(),
+    text: String = "",
+    latitude: Double? = null,
+    longitude: Double? = null,
+): String {
+    val parts = mutableListOf("Pager ACK alerte")
+    alertId?.takeIf { it > 0u }?.let { parts.add("#$it") }
+    parts.add(timeLabel)
+    val cleaned = text.trim().replace(Regex("\\s+"), " ")
+    var wire = parts.joinToString(" ")
+    if (cleaned.isNotEmpty()) {
+        wire += " — $cleaned"
+    }
+    if (latitude != null && longitude != null) {
+        val latHem = if (latitude < 0) "S" else "N"
+        val lonHem = if (longitude < 0) "W" else "E"
+        wire += " | ${formatPagerAckCoord(kotlin.math.abs(latitude))}$latHem " +
+            "${formatPagerAckCoord(kotlin.math.abs(longitude))}$lonHem"
+    }
+    return wire
+}
+
+/** Fixed 5-decimal coord fragment without locale decimal separators. */
+internal fun formatPagerAckCoord(value: Double): String {
+    val scaled = (value * 100_000.0 + 0.5).toLong().coerceAtLeast(0L)
+    val intPart = scaled / 100_000L
+    val frac = (scaled % 100_000L).toString().padStart(5, '0')
+    return "$intPart.$frac"
 }

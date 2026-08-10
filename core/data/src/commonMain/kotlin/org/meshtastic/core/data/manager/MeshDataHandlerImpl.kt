@@ -45,6 +45,8 @@ import org.meshtastic.core.model.util.toOneLiner
 import org.meshtastic.core.repository.AdminPacketHandler
 import org.meshtastic.core.repository.DataPair
 import org.meshtastic.core.repository.DiscoveryPacketCollectorRegistry
+import org.meshtastic.core.repository.IncomingPagerAlertAlarmer
+import org.meshtastic.core.repository.IncomingPagerAlertEvent
 import org.meshtastic.core.repository.MeshBeaconRepository
 import org.meshtastic.core.repository.MeshDataHandler
 import org.meshtastic.core.repository.MeshNotificationManager
@@ -109,6 +111,7 @@ class MeshDataHandlerImpl(
     private val collectorRegistry: DiscoveryPacketCollectorRegistry,
     private val geofenceMonitor: GeofenceMonitor,
     private val meshBeaconRepository: MeshBeaconRepository,
+    private val incomingPagerAlertAlarmer: IncomingPagerAlertAlarmer,
     @Named("ServiceScope") private val scope: CoroutineScope,
 ) : MeshDataHandler {
 
@@ -396,8 +399,49 @@ class MeshDataHandlerImpl(
                 if (!isFiltered) {
                     handlePacketNotification(dataPacket, contactKey, updateNotification)
                 }
+                maybeTriggerPagerAlertAlarm(dataPacket, contactKey, fromLocal)
             }
         }
+    }
+
+    /**
+     * Wake / full-screen alarm for remote Gaulix `#alerte|#secours|#vigilance|#info` (not `#fin`, not local echo).
+     * Additive: does not change chat insert, mute notifications, or ACK-tab filtering.
+     */
+    private suspend fun maybeTriggerPagerAlertAlarm(dataPacket: DataPacket, contactKey: String, fromLocal: Boolean) {
+        if (fromLocal) return
+        if (dataPacket.dataType != PortNum.TEXT_MESSAGE_APP.value) return
+        val wire = dataPacket.text.orEmpty().trim()
+        val match =
+            INCOMING_PAGER_ALERT_REGEX.matchEntire(wire.replace(Regex("\\s+"), " ")) ?: return
+        val kindWire = match.groupValues[1].lowercase()
+        val rest = match.groupValues.getOrElse(2) { "" }.trim()
+        val tokens = if (rest.isEmpty()) mutableListOf() else rest.split(" ").toMutableList()
+        var alertId: UInt? = null
+        if (tokens.isNotEmpty() && tokens[0].all { it.isDigit() }) {
+            alertId = tokens.removeAt(0).toUIntOrNull()
+        }
+        while (tokens.isNotEmpty()) {
+            val last = tokens.last()
+            if (last.startsWith("#") && last.length > 1) {
+                tokens.removeAt(tokens.lastIndex)
+            } else {
+                break
+            }
+        }
+        val alertText = tokens.joinToString(" ").trim()
+        incomingPagerAlertAlarmer.onIncomingAlert(
+            IncomingPagerAlertEvent(
+                wireText = wire,
+                kindWire = kindWire,
+                alertId = alertId,
+                alertText = alertText,
+                senderName = getSenderName(dataPacket),
+                fromNodeId = dataPacket.from.orEmpty(),
+                channelIndex = dataPacket.channel,
+                contactKey = contactKey,
+            ),
+        )
     }
 
     @Suppress("ReturnCount")
@@ -574,5 +618,8 @@ class MeshDataHandlerImpl(
 
     companion object {
         private const val HOPS_AWAY_UNAVAILABLE = -1
+
+        private val INCOMING_PAGER_ALERT_REGEX =
+            Regex("^#(alerte|secours|vigilance|info)(?:\\s+(.*))?$", RegexOption.IGNORE_CASE)
     }
 }

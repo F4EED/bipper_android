@@ -47,6 +47,7 @@ import org.meshtastic.core.repository.MeshNotificationManager
 import org.meshtastic.core.repository.MessageFilter
 import org.meshtastic.core.repository.NeighborInfoHandler
 import org.meshtastic.core.repository.NodeManager
+import org.meshtastic.core.repository.NoOpIncomingPagerAlertAlarmer
 import org.meshtastic.core.repository.NotificationManager
 import org.meshtastic.core.repository.PacketHandler
 import org.meshtastic.core.repository.PacketRepository
@@ -152,6 +153,7 @@ class MeshDataHandlerTest {
                     scope = geofenceScope,
                 ),
                 meshBeaconRepository = meshBeaconRepository,
+                incomingPagerAlertAlarmer = NoOpIncomingPagerAlertAlarmer,
                 scope = testScope,
             )
 

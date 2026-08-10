@@ -146,6 +146,13 @@ bipper_gaulix_tag_placeholder
 bipper_gaulix_tag_title
 bipper_gaulix_title
 bipper_gaulix_usb_hint
+bipper_incoming_ack_button
+bipper_incoming_ack_failed
+bipper_incoming_ack_sending
+bipper_incoming_alarm_channel
+bipper_incoming_from
+bipper_incoming_notification
+bipper_incoming_title
 bipper_nav_alerts
 bipper_nav_config
 bipper_nav_report

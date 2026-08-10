@@ -19,6 +19,7 @@
 Application coordinateur / companion Meshtastic étendue pour le réseau **Gaulix** :
 
 - **Gestion des alertes** (`#alerte`, `#secours`, `#vigilance`, `#info`, `#fin`) avec **nº**, **multi-entités**, historique et **ACK lecture** ;
+- **Réception d’alerte** : sortie de veille, écran plein (texte jaune sur fond rouge), son d’alarme en boucle jusqu’à **ACK lecture** (`Pager ACK alerte…` sur canal Alerte) ;
 - paramétrer un Bipper connecté (tags **T1–T10**, code, status, bips) ;
 - **Signalement** : tous les boutons → **waypoint** (PortNum 8) sur **Fr_Balise** (0) puis **Alerte** (7), priorité **ALERT**, `wantAck=false`, GPS requis ;
 - accès rapide à la gestion des alertes depuis **n’importe quel onglet**.
@@ -53,6 +54,16 @@ Implémentation shell : `MeshtasticNavigationSuite` + `LocalOpenBipperAlertSend`
 3. **Alertes** — historique émises / en cours / clôturées (DataStore).
 4. **ACK lecture** — parse des `Pager ACK alerte [#N] JJ/MM HH:MM[ — text][ | lat lon]`.
 
+### Réception d’alerte (téléphone)
+
+À la réception d’un message `#alerte` / `#secours` / `#vigilance` / `#info` (pas `#fin`, pas l’écho local) :
+
+1. Service premier plan `PagerAlertAlarmService` — son `meshtastic_alert` en boucle (USAGE_ALARM, volume max) + vibration jusqu’à ACK.
+2. Sortie de veille / écran allumé + activité `PagerAlertAlarmActivity` (plein écran, texte jaune sur fond rouge).
+3. Bouton **Acquitter (ACK lecture)** → envoie `Pager ACK alerte…` sur le canal **Alerte** (sinon canal de réception) puis coupe l’alarme.
+
+Le message reste aussi dans le chat / notification classique (comportement inchangé). Les `Pager ACK` / `Pager OK|ERR|Gaulix` restent filtrés du chat et visibles dans l’onglet ACK.
+
 ### Signalement — catégories (aligné web)
 
 Matrice `Signalement GerMaCrise_v1.xlsx` (boutons multi-onglets) + lot Secourisme (Poste secours, PMA, DPS, Zone triage, ZAV, Victime(s), Blessé léger/grave, Demande renfort, Fin d’intervention) + lot **Météo** (Pluie, Pluie forte, Orage, Fort orage, Brouillard, Neige, Grêle, Vent fort, Canicule, Gel, Verglas).
@@ -70,7 +81,7 @@ Code partagé KMP : `core/domain/.../bipper/`
 
 | Fichier | Rôle |
 |:--------|:-----|
-| `AlertCommands.kt` | `formatPagerAlertCommand` / `parsePagerAlertCommand` / `parsePagerAck` |
+| `AlertCommands.kt` | `formatPagerAlertCommand` / `parsePagerAlertCommand` / `formatPagerAck` / `parsePagerAck` |
 | `ServiceTags.kt` | Tags **T1–T10** |
 | `PagerStatus.kt` | Parse réponses `#status` |
 
