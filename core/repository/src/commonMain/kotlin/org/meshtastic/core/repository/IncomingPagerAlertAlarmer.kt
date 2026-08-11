@@ -19,7 +19,7 @@ package org.meshtastic.core.repository
 /**
  * Platform hook for incoming Gaulix pager alert commands (`#alerte` / `#secours` / `#vigilance` / `#info`).
  *
- * Desktop / JVM: no-op. Android: wake screen, full-screen UI, looping alarm until ACK.
+ * Desktop / JVM: no-op. Android: wake screen, full-screen UI, Morse SOS alarm until ACK.
  */
 fun interface IncomingPagerAlertAlarmer {
     fun onIncomingAlert(event: IncomingPagerAlertEvent)

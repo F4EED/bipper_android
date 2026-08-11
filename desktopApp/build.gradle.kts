@@ -73,7 +73,7 @@ val generateBuildConfig =
             |    const val VERSION_CODE: Int = ${versionInfo.versionCode}
             |    const val VERSION_NAME: String = "${versionInfo.versionName}"
             |    const val IS_DEBUG: Boolean = $resolvedIsDebug
-            |    const val APPLICATION_ID: String = "org.meshtastic.MeshtasticDesktop"
+            |    const val APPLICATION_ID: String = "org.germacrise.desktop"
             |    const val MIN_FW_VERSION: String = "${versionInfo.minFwVersion}"
             |    const val ABS_MIN_FW_VERSION: String = "${versionInfo.absMinFwVersion}"
             |}
@@ -151,7 +151,7 @@ compose.desktop {
         }
 
         nativeDistributions {
-            packageName = "Meshtastic Desktop"
+            packageName = "GerMaCrise"
 
             // Ensure critical JVM modules are included in the custom JRE bundled with the app.
             // jdeps might miss some of these if they are loaded via reflection or JNI.
@@ -172,23 +172,23 @@ compose.desktop {
             macOS {
                 iconFile.set(project.file("src/main/resources/icon.icns"))
                 minimumSystemVersion = "12.0"
-                bundleID = "org.meshtastic.MeshtasticDesktop"
+                bundleID = "org.germacrise.desktop"
                 appCategory = "public.app-category.utilities"
                 entitlementsFile.set(project.file("entitlements.plist"))
                 infoPlist {
                     extraKeysRawXml =
                         """
                         <key>NSBluetoothAlwaysUsageDescription</key>
-                        <string>Meshtastic uses Bluetooth to communicate with your Meshtastic radio device.</string>
+                        <string>GerMaCrise uses Bluetooth to communicate with your Meshtastic radio device.</string>
                         <key>NSLocalNetworkUsageDescription</key>
-                        <string>Meshtastic uses your local network to discover Meshtastic devices connected via WiFi.</string>
+                        <string>GerMaCrise uses your local network to discover Meshtastic devices connected via WiFi.</string>
                         <key>NSUserNotificationAlertStyle</key>
                         <string>alert</string>
                         <key>CFBundleURLTypes</key>
                         <array>
                           <dict>
                             <key>CFBundleURLName</key>
-                            <string>Meshtastic deep link</string>
+                            <string>GerMaCrise deep link</string>
                             <key>CFBundleURLSchemes</key>
                             <array>
                               <string>meshtastic</string>
@@ -219,7 +219,7 @@ compose.desktop {
             }
             windows {
                 iconFile.set(project.file("src/main/resources/icon.ico"))
-                menuGroup = "Meshtastic"
+                menuGroup = "GerMaCrise"
                 shortcut = true
                 menu = true
                 dirChooser = true
@@ -230,7 +230,7 @@ compose.desktop {
             linux {
                 iconFile.set(project.file("src/main/resources/icon.png"))
                 menuGroup = "Network"
-                debMaintainer = "developers@meshtastic.org"
+                debMaintainer = "contact@germacrise.wordpress.com"
                 appCategory = "Network"
                 rpmLicenseType = "GPLv3+"
             }
@@ -249,8 +249,8 @@ compose.desktop {
             val sanitizedVersion = Regex("^\\d+\\.\\d+\\.\\d+").find(versionInfo.versionName)?.value ?: "1.0.0"
             packageVersion = sanitizedVersion
 
-            description = "Meshtastic Desktop Application"
-            vendor = "Meshtastic LLC"
+            description = "GerMaCrise — client desktop Gaulix / Meshtastic"
+            vendor = "GerMaCrise"
         }
     }
 }

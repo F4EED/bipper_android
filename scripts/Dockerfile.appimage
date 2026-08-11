@@ -1,0 +1,37 @@
+# Build GerMaCrise Linux AppImage inside a Linux container (usable from Windows Docker Desktop).
+# Usage (from repo root):
+#   docker build -f scripts/Dockerfile.appimage -t germacrise-appimage .
+#   docker run --rm -v "%CD%":/src -w /src germacrise-appimage
+#
+# Output:
+#   desktopApp/build/compose/binaries/main-release/appimage/GerMaCrise-*.AppImage
+
+FROM eclipse-temurin:25-jdk-jammy
+
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    git \
+    unzip \
+    zip \
+    binutils \
+    fakeroot \
+    libx11-6 \
+    libxext6 \
+    libxrender1 \
+    libxtst6 \
+    libxi6 \
+    libfreetype6 \
+    fontconfig \
+    libasound2t64 \
+    && rm -rf /var/lib/apt/lists/* || \
+    apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates curl git unzip zip binutils fakeroot \
+    libx11-6 libxext6 libxrender1 libxtst6 libxi6 libfreetype6 fontconfig libasound2 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /src
+
+# Compose Desktop AppImage packaging must run on Linux.
+CMD ["./gradlew", ":desktopApp:packageReleaseAppImage", "-Pdesktop.release=true", "--no-daemon", "--no-configuration-cache"]

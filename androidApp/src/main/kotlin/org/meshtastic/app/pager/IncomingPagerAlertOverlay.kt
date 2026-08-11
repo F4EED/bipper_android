@@ -46,15 +46,11 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import co.touchlab.kermit.Logger
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import org.meshtastic.core.domain.bipper.formatPagerAck
-import org.meshtastic.core.model.ContactKey
-import org.meshtastic.core.model.util.getChannel
 import org.meshtastic.core.repository.IncomingPagerAlertEvent
+import org.meshtastic.core.repository.NodeRepository
 import org.meshtastic.core.repository.RadioConfigRepository
 import org.meshtastic.core.repository.usecase.SendMessageUseCase
 import org.meshtastic.core.resources.Res
@@ -62,7 +58,6 @@ import org.meshtastic.core.resources.bipper_incoming_ack_button
 import org.meshtastic.core.resources.bipper_incoming_ack_failed
 import org.meshtastic.core.resources.bipper_incoming_ack_sending
 import org.meshtastic.core.resources.bipper_incoming_from
-import org.meshtastic.proto.ChannelSet
 
 private val BurningRed = Color(0xFFB71C1C)
 private val EyeYellow = Color(0xFFFFFF00)
@@ -91,6 +86,7 @@ private fun IncomingPagerAlertDialog(
 ) {
     val sendMessageUseCase: SendMessageUseCase = koinInject()
     val radioConfigRepository: RadioConfigRepository = koinInject()
+    val nodeRepository: NodeRepository = koinInject()
     val scope = rememberCoroutineScope()
     var ackBusy by remember { mutableStateOf(false) }
     var ackError by remember { mutableStateOf<String?>(null) }
@@ -171,12 +167,11 @@ private fun IncomingPagerAlertDialog(
                         onSilence()
                         scope.launch {
                             val ok =
-                                sendPagerAck(
+                                sendIncomingPagerAck(
                                     sendMessageUseCase = sendMessageUseCase,
                                     radioConfigRepository = radioConfigRepository,
-                                    alertId = event.alertId,
-                                    alertText = event.alertText,
-                                    fallbackChannel = event.channelIndex,
+                                    nodeRepository = nodeRepository,
+                                    event = event,
                                 )
                             if (ok) {
                                 onAcked()
@@ -209,32 +204,4 @@ private fun IncomingPagerAlertDialog(
             }
         }
     }
-}
-
-private suspend fun sendPagerAck(
-    sendMessageUseCase: SendMessageUseCase,
-    radioConfigRepository: RadioConfigRepository,
-    alertId: UInt?,
-    alertText: String,
-    fallbackChannel: Int,
-): Boolean =
-    try {
-        val channelSet = radioConfigRepository.channelSetFlow.first()
-        val alerteIndex = findAlerteChannelIndex(channelSet) ?: fallbackChannel
-        val ackWire = formatPagerAck(alertId = alertId, text = alertText)
-        sendMessageUseCase(ackWire, ContactKey.broadcast(alerteIndex).value)
-        true
-    } catch (e: Exception) {
-        Logger.e(e) { "PagerAlertAlarm: overlay ACK send failed" }
-        false
-    }
-
-private fun findAlerteChannelIndex(channelSet: ChannelSet): Int? {
-    for (index in channelSet.settings.indices) {
-        val name = channelSet.getChannel(index)?.name ?: channelSet.settings[index].name
-        if (name.equals("Alerte", ignoreCase = true)) {
-            return index
-        }
-    }
-    return null
 }

@@ -499,9 +499,16 @@ class MeshConnectionManagerImpl(
         handshakeTimeout.getAndSet(null)?.cancel()
 
         val myNodeNum = nodeManager.myNodeNum.value ?: 0
-        // Set device time now that the full node picture is ready. Sending this during Stage 1
-        // (onRadioConfigLoaded) introduced GATT write contention with the Stage 2 node-info burst.
+        // Force radio RTC from phone clock now that NodeDB is ready. Sending during Stage 1
+        // (onRadioConfigLoaded) raced GATT with the Stage 2 node-info burst. Retry once so a
+        // busy USB/BLE link still applies wall-clock (firmware set_time_only uses forceUpdate).
         commandSender.sendAdmin(myNodeNum) { AdminMessage(set_time_only = nowSeconds.toInt()) }
+        scope.handledLaunch {
+            delay(2_000)
+            if (serviceRepository.connectionState.value !is ConnectionState.Connected) return@handledLaunch
+            val dest = nodeManager.myNodeNum.value ?: return@handledLaunch
+            commandSender.sendAdmin(dest) { AdminMessage(set_time_only = nowSeconds.toInt()) }
+        }
 
         // Proactively seed the session passkey. The firmware embeds session_passkey in every
         // admin *response* (wantResponse=true), but set_time_only has no response. A get_owner

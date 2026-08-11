@@ -35,13 +35,10 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
-import co.touchlab.kermit.Logger
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
-import org.meshtastic.core.domain.bipper.formatPagerAck
-import org.meshtastic.core.model.ContactKey
-import org.meshtastic.core.model.util.getChannel
+import org.meshtastic.core.repository.IncomingPagerAlertEvent
+import org.meshtastic.core.repository.NodeRepository
 import org.meshtastic.core.repository.RadioConfigRepository
 import org.meshtastic.core.repository.usecase.SendMessageUseCase
 import org.meshtastic.core.resources.Res
@@ -51,7 +48,6 @@ import org.meshtastic.core.resources.bipper_incoming_ack_sending
 import org.meshtastic.core.resources.bipper_incoming_from
 import org.meshtastic.core.resources.bipper_incoming_title
 import org.meshtastic.core.resources.getString
-import org.meshtastic.proto.ChannelSet
 
 /**
  * Full-screen lockscreen UI for an incoming Gaulix pager alert: burning red background, yellow text, ACK button.
@@ -61,6 +57,7 @@ class PagerAlertAlarmActivity : AppCompatActivity() {
 
     private val sendMessageUseCase: SendMessageUseCase by inject()
     private val radioConfigRepository: RadioConfigRepository by inject()
+    private val nodeRepository: NodeRepository by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -79,7 +76,7 @@ class PagerAlertAlarmActivity : AppCompatActivity() {
         val channelIndex = intent.getIntExtra(PagerAlertAlarmService.EXTRA_CHANNEL, 0)
         val displayBody = text.ifBlank { wire }
 
-        setContentView(buildAlertUi(kind, alertId, displayBody, sender, text, channelIndex))
+        setContentView(buildAlertUi(kind, alertId, displayBody, sender, text, channelIndex, wire))
     }
 
     private fun buildAlertUi(
@@ -89,6 +86,7 @@ class PagerAlertAlarmActivity : AppCompatActivity() {
         sender: String,
         ackText: String,
         channelIndex: Int,
+        wire: String,
     ): ViewGroup {
         val burningRed = Color.parseColor("#B71C1C")
         val eyeYellow = Color.parseColor("#FFFF00")
@@ -188,8 +186,27 @@ class PagerAlertAlarmActivity : AppCompatActivity() {
                     // Stop siren on first tap (do not wait for mesh ACK).
                     PagerAlertAlarmService.stop(applicationContext)
                     lifecycleScope.launch {
-                        val ok = sendAckAndFinish(alertId?.toUInt(), ackText, channelIndex)
-                        if (!ok) {
+                        val event =
+                            IncomingPagerAlertEvent(
+                                wireText = wire,
+                                kindWire = kind.lowercase(),
+                                alertId = alertId?.toUInt(),
+                                alertText = ackText,
+                                senderName = sender,
+                                fromNodeId = intent.getStringExtra(PagerAlertAlarmService.EXTRA_FROM).orEmpty(),
+                                channelIndex = channelIndex,
+                                contactKey = intent.getStringExtra(PagerAlertAlarmService.EXTRA_CONTACT).orEmpty(),
+                            )
+                        val ok =
+                            sendIncomingPagerAck(
+                                sendMessageUseCase = sendMessageUseCase,
+                                radioConfigRepository = radioConfigRepository,
+                                nodeRepository = nodeRepository,
+                                event = event,
+                            )
+                        if (ok) {
+                            finish()
+                        } else {
                             errorView.text = getString(Res.string.bipper_incoming_ack_failed)
                             errorView.visibility = android.view.View.VISIBLE
                             isEnabled = true
@@ -223,32 +240,6 @@ class PagerAlertAlarmActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val keyguard = getSystemService(KeyguardManager::class.java)
             keyguard?.requestDismissKeyguard(this, null)
-        }
-    }
-
-    /** Sends `Pager ACK alerte …` on the Alerte channel (fallback: RX channel), then closes UI. */
-    private suspend fun sendAckAndFinish(alertId: UInt?, alertText: String, fallbackChannel: Int): Boolean =
-        try {
-            val channelSet = radioConfigRepository.channelSetFlow.first()
-            val alerteIndex = findAlerteChannelIndex(channelSet) ?: fallbackChannel
-            val ackWire = formatPagerAck(alertId = alertId, text = alertText)
-            sendMessageUseCase(ackWire, ContactKey.broadcast(alerteIndex).value)
-            finish()
-            true
-        } catch (e: Exception) {
-            Logger.e(e) { "PagerAlertAlarm: ACK send failed" }
-            false
-        }
-
-    companion object {
-        fun findAlerteChannelIndex(channelSet: ChannelSet): Int? {
-            for (index in channelSet.settings.indices) {
-                val name = channelSet.getChannel(index)?.name ?: channelSet.settings[index].name
-                if (name.equals("Alerte", ignoreCase = true)) {
-                    return index
-                }
-            }
-            return null
         }
     }
 }

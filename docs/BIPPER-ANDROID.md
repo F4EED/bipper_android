@@ -6,7 +6,7 @@
 | **Base** | Fork [meshtastic/Meshtastic-Android](https://github.com/meshtastic/Meshtastic-Android) (KMP) |
 | **Nom affiché** | **GerMaCrise** |
 | **Portail** | [germacrise.wordpress.com](https://germacrise.wordpress.com/) |
-| **Firmware cible** | Gaulix Bipper **v1.12+** (pagers L1/M1/M2 · PC crise XIAO S3+SX1262 · PC crise ThinkNode M2) |
+| **Firmware cible** | Gaulix Bipper **v1.12.5+** (pagers L1/M1/M2 · PC crise XIAO S3+SX1262 · PC crise ThinkNode M2) |
 | **Chemin local** | `C:\bipper_android` |
 | **Écosystème** | Voir firmware [`docs/ECOSYSTEME-GAULIX.md`](https://github.com/F4EED/Bipper_L1Pro/blob/develop/docs/ECOSYSTEME-GAULIX.md) |
 
@@ -19,8 +19,8 @@
 Application coordinateur / companion Meshtastic étendue pour le réseau **Gaulix** :
 
 - **Gestion des alertes** (`#alerte`, `#secours`, `#vigilance`, `#info`, `#fin`) avec **nº**, **multi-entités**, historique et **ACK lecture** ;
-- **Réception d’alerte** : style type FR-Alerte — son d’alarme fort, overlay / plein écran (texte jaune sur fond rouge), bouton **J'ai pris connaissance** → `Pager ACK alerte…` sur canal Alerte ;
-- paramétrer un Bipper connecté (tags **T1–T10**, code, status, bips) ;
+- **Réception d’alerte** : style type FR-Alerte — alarme Morse **SOS SOS** anxiogène + sirène, overlay / plein écran (texte jaune sur fond rouge), bouton **J'ai pris connaissance** → `#ack` local (bipper) ou `Pager ACK` broadcast Alerte + DM émetteur ;
+- paramétrer un Bipper connecté (tags **T1–T10**, code, status, bips, `#ack`) ;
 - **Signalement** : tous les boutons → **waypoint** (PortNum 8) sur **Fr_Balise** (0) puis **Alerte** (7), priorité **ALERT**, `wantAck=false`, GPS requis ;
 - accès rapide à la gestion des alertes depuis **n’importe quel onglet**.
 
@@ -58,11 +58,14 @@ Implémentation shell : `MeshtasticNavigationSuite` + `LocalOpenBipperAlertSend`
 
 À la réception d’un message `#alerte` / `#secours` / `#vigilance` / `#info` (pas `#fin`, pas l’écho local) :
 
-1. Service premier plan `PagerAlertAlarmService` — son `meshtastic_alert` en boucle (USAGE_ALARM, volume max) + vibration.
+1. Service premier plan `PagerAlertAlarmService` — alarme **anxiogène** : Morse **SOS SOS** en square 3 kHz (AudioTrack / USAGE_ALARM) + sirène pim-pom 2400/3200 Hz, volume max (ALARM+RING+MUSIC), haut-parleur forcé, vibration amplitude max, jusqu’à ACK.
 2. UI rouge plein écran : **overlay Compose** si GerMaCrise est au premier plan ; sinon réveil type `AlarmClock` + `PagerAlertAlarmActivity` (meilleure percée OEM / Crosscall).
-3. Bouton **J'ai pris connaissance** → coupe la sonnerie **immédiatement**, envoie `Pager ACK alerte…` sur le canal **Alerte** (sinon canal de réception), ferme l’UI.
+3. Bouton **J'ai pris connaissance** → coupe la sonnerie **immédiatement**, puis :
+   - **Bipper connecté** : envoie `#ack` en local (même procédure que l’appui bouton firmware → `acknowledgeAlert` : broadcast Alerte + DM émetteur + coupe buzzer bip + GPS Fr_Balise) ;
+   - **Sinon** : `Pager ACK alerte…` en broadcast canal **Alerte** + **DM direct** vers l’émetteur.
+4. Ferme l’UI.
 
-Le message reste aussi dans le chat / notification classique (comportement inchangé). Les `Pager ACK` / `Pager OK|ERR|Gaulix` restent filtrés du chat et visibles dans l’onglet ACK.
+Le message reste aussi dans le chat / notification classique (comportement inchangé). Les `Pager ACK` / `Pager OK|ERR|Gaulix` / `#ack` restent filtrés du chat et visibles dans l’onglet ACK.
 
 ### Signalement — catégories (aligné web)
 
@@ -91,7 +94,13 @@ Format filaire :
 #alerte|#secours|#vigilance|#info [N] <texte> [#entité…]
 #fin [N] [#entité]
 Pager ACK alerte [#N] JJ/MM HH:MM[ — text][ | latN/S lonE/W]
+#ack
 ```
+
+| Commande locale (DM vers le nœud connecté) | Effet |
+|:-------------------------------------------|:------|
+| `#status` / `#b` / `#code` / `#tagset` / `#tagval` | Config bipper |
+| `#ack` | Simule l’appui bouton (`acknowledgeAlert`) — firmware **≥ v1.12.5** |
 
 Exemples :
 
@@ -100,12 +109,13 @@ Exemples :
 #fin 42
 Pager ACK alerte #42 31/07 10:35 — incendie hall | 45.12345N 4.56789E
 #tagset T1=SDIS42,T2=test,T10=UDIOM42
+#ack
 ```
 
 Miroir TypeScript côté web : `apps/web/src/lib/bipper/alertCommands.ts`.  
 Détail canonique : firmware `docs/ECOSYSTEME-GAULIX.md`.
 
-> **État code Android** : aligné protocole **v1.12** (nº d’alerte, multi-entités, T1–T10, ACK `#N` + GPS, signalement waypoint).
+> **État code Android** : aligné protocole **v1.12.5** (nº d’alerte, multi-entités, T1–T10, ACK `#N` + GPS, `#ack` local, alarme Morse SOS, signalement waypoint).
 
 ## Matériels firmware (connexion USB / BLE / Wi‑Fi)
 
@@ -131,6 +141,8 @@ Usine PC crise (`GAULIX_PC_NODE`) : nom long **Gaulix PC Crise**, nom court **�
 Flash M2 PC crise : `pio run -e thinknode_m2-gaulix -t upload --upload-port COMx` (CH340).
 
 > **PC crise via le client web** (pas cette app) : USB = Web Serial → **Chrome / Edge** recommandés. Firefox < 151 et Safari ne gèrent pas l’USB navigateur. Voir web `docs/BIPPER-WEB.md`.
+
+**Horloge radio** : à `onNodeDbReady`, l’app envoie `AdminMessage.set_time_only` (heure téléphone) puis un retry à +2 s. Firmware Gaulix force l’appli RTC (`forceUpdate`) pour que les ACK pager `JJ/MM HH:MM` soient corrects.
 
 ---
 
@@ -201,6 +213,36 @@ adb install -r -t androidApp\build\outputs\apk\fdroid\release\androidApp-fdroid-
 2. Paramètres → Accès spécial → **Installer des applis inconnues** → autoriser **Fichiers**
 3. Ouvrir l’APK depuis Téléchargements
 4. Si une ancienne GerMaCrise est présente avec une autre signature : la **désinstaller** d’abord
+
+### Releases GitHub
+
+APK signés : [github.com/F4EED/bipper_android/releases](https://github.com/F4EED/bipper_android/releases) (tags `germacrise-v*`).
+
+```bat
+adb install -r -t GerMaCrise-fdroid-universal-release.apk
+```
+
+---
+
+## Client desktop Linux (AppImage)
+
+Le module `desktopApp` est empaqueté **GerMaCrise** (`org.germacrise.desktop`).
+
+### Build AppImage (Docker)
+
+```powershell
+# Docker Desktop requis (engine Linux)
+.\scripts\build-germacrise-appimage.ps1
+```
+
+Sortie : `GerMaCrise.AppImage` à la racine du dépôt.
+
+```bash
+chmod +x GerMaCrise.AppImage
+./GerMaCrise.AppImage
+```
+
+> L’AppImage ne se génère pas nativement sous Windows — utiliser le conteneur `scripts/Dockerfile.appimage`.
 
 ### « Application non installée » sans détail
 

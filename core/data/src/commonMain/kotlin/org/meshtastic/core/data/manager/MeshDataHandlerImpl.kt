@@ -461,7 +461,8 @@ class MeshDataHandlerImpl(
             text.startsWith("Pager ACK") ||
             text.startsWith("Pager OK") ||
             text.startsWith("Pager ERR") ||
-            text.startsWith("Pager Gaulix")
+            text.startsWith("Pager Gaulix") ||
+            text.equals("#ack", ignoreCase = true)
         ) {
             return true
         }
