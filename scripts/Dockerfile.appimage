@@ -34,4 +34,5 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /src
 
 # Compose Desktop AppImage packaging must run on Linux.
-CMD ["./gradlew", ":desktopApp:packageReleaseAppImage", "-Pdesktop.release=true", "--no-daemon", "--no-configuration-cache"]
+# gradlew may have CRLF from a Windows checkout — normalize before exec.
+CMD ["bash", "-lc", "sed -i 's/\\r$//' gradlew && chmod +x gradlew && ./gradlew :desktopApp:packageReleaseAppImage -Pdesktop.release=true --no-daemon --no-configuration-cache"]
