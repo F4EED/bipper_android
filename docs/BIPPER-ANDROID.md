@@ -141,6 +141,8 @@ Usine PC crise (`GAULIX_PC_NODE`) : nom long **Gaulix PC Crise**, nom court **�
 Flash M2 PC crise : `pio run -e thinknode_m2-gaulix -t upload --upload-port COMx` (CH340).
 
 > **PC crise via le client web** (pas cette app) : USB = Web Serial → **Chrome / Edge** recommandés. Firefox < 151 et Safari ne gèrent pas l’USB navigateur. Voir web `docs/BIPPER-WEB.md`.
+>
+> **Messages multi-canaux** : si le client web affiche le même texte sur Fr_Balise / Fr_EMCOM / Fr_BlaBla alors que **cette app** (même nœud en USB/BT) est correcte → bug historique web (OPFS), pas firmware ni APK. Pas de rebuild Android pour ce correctif.
 
 **Horloge radio** : à `onNodeDbReady`, l’app envoie `AdminMessage.set_time_only` (heure téléphone) puis un retry à +2 s. Firmware Gaulix force l’appli RTC (`forceUpdate`) pour que les ACK pager `JJ/MM HH:MM` soient corrects.
 
