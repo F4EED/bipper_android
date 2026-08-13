@@ -52,9 +52,10 @@ import kotlin.concurrent.thread
 import kotlin.math.sin
 
 /**
- * Foreground alarm: piercing Morse **SOS SOS** + sirène pim-pom (AudioTrack square /
- * USAGE_ALARM, volume max, haut-parleur) + vibration forte — destiné à réveiller
- * même un sommeil profond. Jusqu’à [ACTION_STOP] (ACK UI plein écran).
+ * Foreground alarm: piercing Morse **SOS SOS** + sirène américaine type SAMU
+ * (wail / yelp, AudioTrack square / USAGE_ALARM, volume max, haut-parleur) +
+ * vibration forte — destiné à réveiller même un sommeil profond. Jusqu’à
+ * [ACTION_STOP] (ACK UI plein écran).
  */
 class PagerAlertAlarmService : Service() {
 
@@ -150,12 +151,12 @@ class PagerAlertAlarmService : Service() {
                         return@thread
                     }
                 try {
-                    // Cycle: SOS SOS (perçant) → sirène pim-pom anxiogène → repeat.
+                    // Cycle: SOS SOS (perçant) → sirène US wail/yelp (SAMU) → repeat.
                     while (alarmRunning) {
                         writeSos(track, FREQ_PIERCING_HZ)
                         writeSilence(track, MORSE_WORD_GAP_MS)
                         writeSos(track, FREQ_PIERCING_HZ)
-                        writePanicSiren(track)
+                        writeAmericanSiren(track)
                     }
                 } catch (e: Exception) {
                     if (alarmRunning) {
@@ -343,15 +344,60 @@ class PagerAlertAlarmService : Service() {
         dit()
     }
 
-    /** Sirène pim-pom rapide (style bipper, accéléré) — anxiogène entre les SOS. */
-    private fun writePanicSiren(track: AudioTrack) {
-        val bursts = SIREN_BURSTS
-        for (i in 0 until bursts) {
+    /**
+     * Sirène américaine type ambulance / SAMU : wail lent (balayage continu) puis
+     * yelp rapide — anxiogène entre les SOS, en plus du vibreur.
+     */
+    private fun writeAmericanSiren(track: AudioTrack) {
+        var phase = 0.0
+        repeat(WAIL_CYCLES) {
             if (!alarmRunning) return
-            val freq = if (i % 2 == 0) FREQ_SIREN_HIGH_HZ else FREQ_SIREN_LOW_HZ
-            writeTone(track, freq, SIREN_PULSE_MS)
-            writeSilence(track, SIREN_GAP_MS)
+            phase = writeFreqSweep(track, FREQ_WAIL_LOW_HZ, FREQ_WAIL_HIGH_HZ, WAIL_HALF_MS, phase)
+            phase = writeFreqSweep(track, FREQ_WAIL_HIGH_HZ, FREQ_WAIL_LOW_HZ, WAIL_HALF_MS, phase)
         }
+        repeat(YELP_CYCLES) {
+            if (!alarmRunning) return
+            phase = writeFreqSweep(track, FREQ_WAIL_LOW_HZ, FREQ_WAIL_HIGH_HZ, YELP_HALF_MS, phase)
+            phase = writeFreqSweep(track, FREQ_WAIL_HIGH_HZ, FREQ_WAIL_LOW_HZ, YELP_HALF_MS, phase)
+        }
+    }
+
+    /**
+     * Balayage de fréquence continu (square) — [phaseRadians] évite les clics entre
+     * segments. Retourne la phase à la fin du segment.
+     */
+    private fun writeFreqSweep(
+        track: AudioTrack,
+        freqStartHz: Double,
+        freqEndHz: Double,
+        durationMs: Int,
+        phaseRadians: Double,
+    ): Double {
+        if (!alarmRunning || durationMs <= 0) return phaseRadians
+        val samples = SAMPLE_RATE * durationMs / 1000
+        val amp = (Short.MAX_VALUE * AMPLITUDE).toInt()
+        val buf = ShortArray(SWEEP_CHUNK_SAMPLES)
+        var phase = phaseRadians
+        var done = 0
+        while (alarmRunning && done < samples) {
+            val n = minOf(SWEEP_CHUNK_SAMPLES, samples - done)
+            for (i in 0 until n) {
+                val t = (done + i).toDouble() / samples
+                val freq = freqStartHz + (freqEndHz - freqStartHz) * t
+                phase += 2.0 * Math.PI * freq / SAMPLE_RATE
+                if (phase > 2.0 * Math.PI) phase -= 2.0 * Math.PI
+                val wave = if (sin(phase) >= 0) 1.0 else -1.0
+                buf[i] = (amp * wave).toInt().toShort()
+            }
+            var offset = 0
+            while (alarmRunning && offset < n) {
+                val written = track.write(buf, offset, n - offset)
+                if (written <= 0) return phase
+                offset += written
+            }
+            done += n
+        }
+        return phase
     }
 
     private fun startVibration() {
@@ -513,10 +559,15 @@ class PagerAlertAlarmService : Service() {
         /** Near-full scale — anxiogène / réveil profond. */
         private const val AMPLITUDE = 0.95
 
-        /** Fréquences type bipper Gaulix (perçant). */
+        /** Morse piercing (bipper Gaulix). */
         private const val FREQ_PIERCING_HZ = 3000.0
-        private const val FREQ_SIREN_HIGH_HZ = 3200.0
-        private const val FREQ_SIREN_LOW_HZ = 2400.0
+
+        /**
+         * Sirène US ambulance / SAMU — bande audible forte (pas le 3 kHz Morse) pour
+         * bien se distinguer du SOS tout en restant anxiogène.
+         */
+        private const val FREQ_WAIL_LOW_HZ = 700.0
+        private const val FREQ_WAIL_HIGH_HZ = 1600.0
 
         /** Morse rapide (unité ~90 ms) — urgent, pas « détendu ». */
         private const val MORSE_UNIT_MS = 90
@@ -526,10 +577,12 @@ class PagerAlertAlarmService : Service() {
         private const val MORSE_LETTER_GAP_MS = MORSE_UNIT_MS * 2
         private const val MORSE_WORD_GAP_MS = MORSE_UNIT_MS * 3
 
-        /** Sirène pim-pom entre les SOS — dense, stressant. */
-        private const val SIREN_PULSE_MS = 110
-        private const val SIREN_GAP_MS = 40
-        private const val SIREN_BURSTS = 12
+        /** Wail lent (~3,2 s aller-retour) puis yelp rapide (~0,5 s). */
+        private const val WAIL_HALF_MS = 1600
+        private const val WAIL_CYCLES = 2
+        private const val YELP_HALF_MS = 250
+        private const val YELP_CYCLES = 6
+        private const val SWEEP_CHUNK_SAMPLES = 2048
 
         /**
          * Vibration forte : SOS puis rafale continue. timings = [delay, on, off, …],
@@ -559,7 +612,7 @@ class PagerAlertAlarmService : Service() {
                 MORSE_ELEMENT_GAP_MS.toLong(),
                 MORSE_DIT_MS.toLong(),
                 MORSE_WORD_GAP_MS.toLong(),
-                // Rafale « panique » (sirène tactile)
+                // Rafale « panique » (sirène tactile, en parallèle du wail audio)
                 200,
                 60,
                 200,
