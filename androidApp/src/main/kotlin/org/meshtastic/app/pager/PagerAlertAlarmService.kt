@@ -53,9 +53,8 @@ import org.meshtastic.core.resources.getString
 import kotlin.concurrent.thread
 
 /**
- * Foreground alarm: piercing Morse **SOS SOS** + sirène américaine type SAMU
- * (wail / yelp) + vibration forte. Lecture via [MediaPlayer] (WAV généré,
- * fiable sur OEM / Crosscall) avec repli [ToneGenerator] — volume max,
+ * Foreground alarm: sonnerie FR-Alerte ([raw.meshtastic_alert] en boucle) +
+ * vibration forte. Repli [ToneGenerator] si MediaPlayer échoue. Volume max /
  * haut-parleur. Jusqu’à [ACTION_STOP] (ACK UI plein écran).
  */
 class PagerAlertAlarmService : Service() {
@@ -140,14 +139,14 @@ class PagerAlertAlarmService : Service() {
         boostVolumesAndSpeaker()
         requestAlarmAudioFocus()
         alarmRunning = true
-        // MediaPlayer + WAV : chemin fiable Crosscall (AudioTrack STREAM souvent muet).
-        val player = PagerAlertAlarmAudio.startMediaPlayer(this)
+        // Sonnerie FR-Alerte (même MP3 que le canal Alert) — fiable Crosscall / Samsung.
+        val player = PagerAlertAlarmAudio.startFrAlerteMediaPlayer(this)
         if (player != null) {
             mediaPlayer = player
-            Logger.i { "PagerAlertAlarm: MediaPlayer siren/SOS started" }
+            Logger.i { "PagerAlertAlarm: MediaPlayer FR-Alerte started" }
             return
         }
-        Logger.w { "PagerAlertAlarm: MediaPlayer failed — ToneGenerator fallback" }
+        Logger.w { "PagerAlertAlarm: MediaPlayer FR-Alerte failed — ToneGenerator fallback" }
         alarmThread =
             thread(name = "PagerAlertToneFallback", isDaemon = true) {
                 PagerAlertAlarmAudio.playToneGeneratorFallback(isRunning = { alarmRunning }) { tg ->
@@ -347,6 +346,11 @@ class PagerAlertAlarmService : Service() {
     private fun ensureChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = getSystemService(NotificationManager::class.java) ?: return
+        val alarmAttrs =
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
         val channel =
             NotificationChannel(
                     CHANNEL_ID,
@@ -359,8 +363,8 @@ class PagerAlertAlarmService : Service() {
                     enableVibration(true)
                     setBypassDnd(true)
                     lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-                    // Son joué par le service (MediaPlayer / ToneGenerator) — mute canal.
-                    setSound(null, null)
+                    // Ceinture + bretelles avec le MediaPlayer du service (OEM / Crosscall).
+                    setSound(PagerAlertAlarmAudio.alertSoundUri(this@PagerAlertAlarmService), alarmAttrs)
                 }
         nm.createNotificationChannel(channel)
     }
@@ -396,8 +400,8 @@ class PagerAlertAlarmService : Service() {
     companion object {
         const val ACTION_START = "org.meshtastic.app.pager.START"
         const val ACTION_STOP = "org.meshtastic.app.pager.STOP"
-        /** v4: MediaPlayer WAV (Crosscall) ; anciens canaux muets / raw conservés. */
-        const val CHANNEL_ID = "gaulix_fr_alerte_v4"
+        /** v5: sonnerie FR-Alerte (meshtastic_alert) sur canal + MediaPlayer service. */
+        const val CHANNEL_ID = "gaulix_fr_alerte_v5"
         const val NOTIFICATION_ID = 0x50414745 // 'PAGE'
 
         const val EXTRA_WIRE = "wire"

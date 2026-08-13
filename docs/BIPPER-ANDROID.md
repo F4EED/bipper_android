@@ -19,7 +19,7 @@
 Application coordinateur / companion Meshtastic étendue pour le réseau **Gaulix** :
 
 - **Gestion des alertes** (`#alerte`, `#secours`, `#vigilance`, `#info`, `#fin`) avec **nº**, **multi-entités**, historique et **ACK lecture** ;
-- **Réception d’alerte** : style type FR-Alerte — alarme Morse **SOS SOS** anxiogène + sirène américaine type SAMU (wail/yelp) + vibreur, overlay / plein écran (texte jaune sur fond rouge), bouton **J'ai pris connaissance** → `#ack` local (bipper) ou `Pager ACK` broadcast Alerte + DM émetteur ;
+- **Réception d’alerte** : style type FR-Alerte — sonnerie `meshtastic_alert` + vibreur, overlay / plein écran (texte jaune sur fond rouge), bouton **J'ai pris connaissance** ferme l’UI immédiatement → `#ack` local (bipper) ou `Pager ACK` broadcast Alerte + DM émetteur ;
 - paramétrer un Bipper connecté (tags **T1–T10**, code, status, bips, `#ack`) ;
 - **Signalement** : tous les boutons → **waypoint** (PortNum 8) sur **Fr_Balise** (0) puis **Alerte** (7), priorité **ALERT**, `wantAck=false`, GPS requis ;
 - accès rapide à la gestion des alertes depuis **n’importe quel onglet**.
@@ -58,7 +58,7 @@ Implémentation shell : `MeshtasticNavigationSuite` + `LocalOpenBipperAlertSend`
 
 À la réception d’un message `#alerte` / `#secours` / `#vigilance` / `#info` (pas `#fin`, pas l’écho local) :
 
-1. Service premier plan `PagerAlertAlarmService` — alarme **anxiogène** : Morse **SOS SOS** 3 kHz + sirène US/SAMU (wail/yelp) via **MediaPlayer** (WAV 44.1 kHz, fiable Crosscall) avec repli ToneGenerator, volume max (ALARM+RING+MUSIC), haut-parleur forcé, vibration amplitude max (SOS + rafale), jusqu’à ACK.
+1. Service premier plan `PagerAlertAlarmService` — alarme **anxiogène** : sonnerie FR-Alerte (`raw.meshtastic_alert` en boucle, MediaPlayer + canal notif) avec repli ToneGenerator, volume max, haut-parleur forcé, vibration, jusqu’à ACK. ACK ferme l’UI rouge immédiatement (plus de retour overlay).
 2. UI rouge plein écran : **overlay Compose** si GerMaCrise est au premier plan ; sinon réveil type `AlarmClock` + `PagerAlertAlarmActivity` (meilleure percée OEM / Crosscall).
 3. Bouton **J'ai pris connaissance** → coupe la sonnerie **immédiatement**, puis :
    - **Bipper connecté** : envoie `#ack` en local (même procédure que l’appui bouton firmware → `acknowledgeAlert` : broadcast Alerte + DM émetteur + coupe buzzer bip + GPS Fr_Balise) ;

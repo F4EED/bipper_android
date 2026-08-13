@@ -14,6 +14,8 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+@file:Suppress("TooGenericExceptionCaught")
+
 package org.meshtastic.app.pager
 
 import android.content.Context
@@ -29,13 +31,25 @@ import org.koin.core.annotation.Single
 import org.meshtastic.app.MainActivity
 import org.meshtastic.core.repository.IncomingPagerAlertAlarmer
 import org.meshtastic.core.repository.IncomingPagerAlertEvent
+import java.util.concurrent.ConcurrentHashMap
 
 @Single(binds = [IncomingPagerAlertAlarmer::class])
 class AndroidIncomingPagerAlertAlarmer(private val context: Context) : IncomingPagerAlertAlarmer {
     private val _activeAlert = MutableStateFlow<IncomingPagerAlertEvent?>(null)
     val activeAlert: StateFlow<IncomingPagerAlertEvent?> = _activeAlert.asStateFlow()
 
+    /** Clés d'alertes déjà acquittées — ignore redelivery mesh / store&forward. */
+    private val suppressedUntilMs = ConcurrentHashMap<String, Long>()
+
     override fun onIncomingAlert(event: IncomingPagerAlertEvent) {
+        pruneSuppressed()
+        val key = suppressKey(event)
+        val until = suppressedUntilMs[key]
+        if (until != null && until > System.currentTimeMillis()) {
+            Log.e(TAG, "ignore redelivery (acked) #$key")
+            Logger.i { "PagerAlertAlarm: ignore redelivery after ACK key=$key" }
+            return
+        }
         Log.e(TAG, "incoming #${event.kindWire} id=${event.alertId} from=${event.fromNodeId}")
         Logger.i {
             "PagerAlertAlarm: incoming #${event.kindWire} id=${event.alertId} from=${event.fromNodeId}"
@@ -60,8 +74,19 @@ class AndroidIncomingPagerAlertAlarmer(private val context: Context) : IncomingP
     }
 
     fun clear() {
+        _activeAlert.value?.let { markAcked(it) }
         _activeAlert.value = null
         silence()
+    }
+
+    /** Marque l'alerte comme acquittée pour ne pas réafficher l'UI rouge sur redelivery. */
+    fun markAcked(event: IncomingPagerAlertEvent) {
+        suppressedUntilMs[suppressKey(event)] = System.currentTimeMillis() + SUPPRESS_AFTER_ACK_MS
+    }
+
+    private fun pruneSuppressed() {
+        val now = System.currentTimeMillis()
+        suppressedUntilMs.entries.removeIf { it.value <= now }
     }
 
     private fun bringAppToForeground() {
@@ -82,6 +107,12 @@ class AndroidIncomingPagerAlertAlarmer(private val context: Context) : IncomingP
 
     companion object {
         private const val TAG = "PagerAlertAlarm"
+        private const val SUPPRESS_AFTER_ACK_MS = 10 * 60 * 1000L
+
+        fun suppressKey(event: IncomingPagerAlertEvent): String {
+            val id = event.alertId?.toString() ?: "0"
+            return "$id|${event.fromNodeId}|${event.wireText}"
+        }
 
         fun isAppInForeground(): Boolean =
             try {
