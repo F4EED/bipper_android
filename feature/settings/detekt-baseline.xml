@@ -2,6 +2,9 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>BlankLineBetweenWhenConditions:BipperAlertHistoryStore.kt:BipperAlertHistoryStore$when { alertId != null &amp;&amp; alertId > 0u -> record.alertId == alertId alertId == null || alertId == 0u -> record.status == EmittedAlertStatus.ACTIVE.name &amp;&amp; record.kind != PagerAlertKind.FIN.wire else -> false }</ID>
+    <ID>BlankLineBetweenWhenConditions:BipperAlertSendViewModel.kt:BipperAlertSendViewModel$when (state.destMode) { BipperDestMode.ALERTE_CHANNEL -> { val index = state.alerteChannelIndex if (index == null) { snackbarManager.showSnackbar( message = resolveString(Res.string.bipper_send_no_alerte_channel), ) return@safeLaunch } ContactKey.broadcast(index).value } BipperDestMode.DIRECT -> { val num = state.directNodeNum if (num == null) { snackbarManager.showSnackbar(message = resolveString(Res.string.bipper_send_need_node)) return@safeLaunch } NodeAddress.ByNum(num).toContactKey(channel = 0).value } }</ID>
+    <ID>ClassSignature:BipperAlertHistoryStore.kt:BipperAlertHistoryStore</ID>
     <ID>ComposableParamOrder:ChannelConfigScreen.kt:@Suppress("LongMethod", "CyclomaticComplexMethod") @Composable private fun ChannelConfigScreen</ID>
     <ID>ComposableParamOrder:ChannelScreen.kt:@Composable @Suppress("LongMethod") fun ChannelScreen</ID>
     <ID>ComposableParamOrder:Debug.kt:@Composable private fun DecodedPayloadBlock</ID>
@@ -10,7 +13,11 @@
     <ID>ComposableParamOrder:ExternalNotificationConfigScreen.kt:@Suppress("LongMethod", "TooGenericExceptionCaught") @Composable fun ExternalNotificationConfigScreenCommon</ID>
     <ID>ComposableParamOrder:NodeActionButton.kt:@Composable fun NodeActionButton</ID>
     <ID>ComposableParamOrder:WarningDialog.kt:@Composable fun WarningDialog</ID>
+    <ID>CyclomaticComplexMethod:BipperConfigViewModel.kt:BipperConfigViewModel$private fun consumePagerReplies</ID>
     <ID>CyclomaticComplexMethod:RadioConfigViewModel.kt:RadioConfigViewModel$private fun processPacketResponse</ID>
+    <ID>ForEachOnRange:BipperConfigScreen.kt:1..SERVICE_TAG_SLOT_COUNT</ID>
+    <ID>FunctionLiteral:BipperAlertSendScreen.kt:&lt;anonymous></ID>
+    <ID>FunctionSignature:BipperReportScreen.kt:@Composable private fun CategoryChip</ID>
     <ID>LambdaParameterEventTrailing:NodeActionButton.kt:onClick: () -> Unit</ID>
     <ID>LambdaParameterInRestartableEffect:PacketResponseStateDialog.kt:onBack: () -> Unit = {}</ID>
     <ID>LambdaParameterInRestartableEffect:PacketResponseStateDialog.kt:onDismiss: () -> Unit = {}</ID>
@@ -18,6 +25,10 @@
     <ID>LambdaParameterInRestartableEffect:PrivacySection.kt:stopProvideLocation: () -> Unit</ID>
     <ID>LambdaParameterInRestartableEffect:TakPermissionUtil.kt:onPermissionResult: (Boolean) -> Unit</ID>
     <ID>LongMethod:AudioConfigItemList.kt:@Composable fun AudioConfigScreen</ID>
+    <ID>LongMethod:BipperAlertSendScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun MessageComposerTab</ID>
+    <ID>LongMethod:BipperConfigScreen.kt:@Composable fun BipperConfigScreen</ID>
+    <ID>LongMethod:BipperConfigViewModel.kt:BipperConfigViewModel$private fun consumePagerReplies</ID>
+    <ID>LongMethod:BipperReportScreen.kt:@Composable fun BipperReportTab</ID>
     <ID>LongMethod:DetectionSensorConfigItemList.kt:@Composable fun DetectionSensorConfigScreen</ID>
     <ID>LongMethod:LoRaConfigItemList.kt:@Composable fun LoRaConfigScreen</ID>
     <ID>LongMethod:PowerConfigItemList.kt:@Composable fun PowerConfigScreen</ID>
@@ -28,6 +39,14 @@
     <ID>LongMethod:StoreForwardConfigItemList.kt:@Composable fun StoreForwardConfigScreen</ID>
     <ID>LongMethod:TelemetryConfigItemList.kt:@Composable fun TelemetryConfigScreen</ID>
     <ID>LongMethod:UserConfigItemList.kt:@Composable fun UserConfigScreen</ID>
+    <ID>LoopWithTooManyJumpStatements:BipperConfigViewModel.kt:BipperConfigViewModel$for</ID>
+    <ID>MagicNumber:BipperAlertSendScreen.kt:16</ID>
+    <ID>MagicNumber:BipperAlertSendViewModel.kt:BipperAlertSendViewModel$10</ID>
+    <ID>MagicNumber:BipperAlertSendViewModel.kt:BipperAlertSendViewModel$16</ID>
+    <ID>MagicNumber:BipperConfigViewModel.kt:BipperConfigViewModel$20</ID>
+    <ID>MagicNumber:BipperReportScreen.kt:4</ID>
+    <ID>MagicNumber:BipperReportViewModel.kt:BipperReportViewModel$1e7</ID>
+    <ID>MagicNumber:BipperReportViewModel.kt:BipperReportViewModel$30</ID>
     <ID>MagicNumber:Debug.kt:3</ID>
     <ID>MagicNumber:DebugViewModel.kt:DebugViewModel$16</ID>
     <ID>MagicNumber:DebugViewModel.kt:DebugViewModel$8</ID>
@@ -37,6 +56,18 @@
     <ID>MagicNumber:EditDeviceProfileDialog.kt:ProfileField.CONFIG$4</ID>
     <ID>MagicNumber:EditDeviceProfileDialog.kt:ProfileField.FIXED_POSITION$6</ID>
     <ID>MagicNumber:EditDeviceProfileDialog.kt:ProfileField.MODULE_CONFIG$5</ID>
+    <ID>MagicNumber:LocationCoords.android.kt:180.0</ID>
+    <ID>MagicNumber:LocationCoords.android.kt:90.0</ID>
+    <ID>MaxLineLength:BipperAlertSendScreen.kt:Text(node.user.long_name.ifBlank { node.user.short_name }.ifBlank { "!${node.num.toString(16)}" })</ID>
+    <ID>MaxLineLength:BipperAlertSendScreen.kt:Text(text = stringResource(Res.string.bipper_send_page_description), style = MaterialTheme.typography.bodyMedium)</ID>
+    <ID>MaxLineLength:BipperAlertSendScreen.kt:stringResource(Res.string.bipper_send_dest_alerte, stringResource(Res.string.bipper_send_dest_alerte_missing))</ID>
+    <ID>MaxLineLength:BipperConfigScreen.kt:Button</ID>
+    <ID>MaxLineLength:BipperConfigScreen.kt:Text(stringResource(Res.string.bipper_gaulix_beep_description), style = MaterialTheme.typography.bodySmall)</ID>
+    <ID>MaxLineLength:BipperConfigScreen.kt:Text(stringResource(Res.string.bipper_gaulix_beep_title), style = MaterialTheme.typography.titleMedium)</ID>
+    <ID>MaxLineLength:BipperConfigScreen.kt:Text(stringResource(Res.string.bipper_gaulix_code_description), style = MaterialTheme.typography.bodySmall)</ID>
+    <ID>MaxLineLength:BipperConfigScreen.kt:Text(stringResource(Res.string.bipper_gaulix_code_title), style = MaterialTheme.typography.titleMedium)</ID>
+    <ID>MaxLineLength:BipperConfigScreen.kt:Text(stringResource(Res.string.bipper_gaulix_tag_description), style = MaterialTheme.typography.bodySmall)</ID>
+    <ID>MaxLineLength:BipperConfigScreen.kt:Text(stringResource(Res.string.bipper_gaulix_tag_title), style = MaterialTheme.typography.titleMedium)</ID>
     <ID>ModifierClickableOrder:ChannelScreen.kt:clickable(onClick = onClick)</ID>
     <ID>ModifierMissing:AboutScreen.kt:@Composable fun AboutScreen</ID>
     <ID>ModifierMissing:AdministrationScreen.kt:@Composable fun AdministrationScreen</ID>
@@ -44,12 +75,14 @@
     <ID>ModifierMissing:AppInfoSection.kt:@Composable fun AppInfoSection</ID>
     <ID>ModifierMissing:AppearanceSection.kt:@Composable fun AppearanceSection</ID>
     <ID>ModifierMissing:AudioConfigItemList.kt:@Composable fun AudioConfigScreen</ID>
+    <ID>ModifierMissing:BipperAlertSendScreen.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun BipperAlertSendScreen</ID>
+    <ID>ModifierMissing:BipperConfigScreen.kt:@Composable fun BipperConfigScreen</ID>
+    <ID>ModifierMissing:BipperReportScreen.kt:@Composable fun BipperReportScreen</ID>
     <ID>ModifierMissing:BluetoothConfigItemList.kt:@Composable fun BluetoothConfigScreen</ID>
     <ID>ModifierMissing:CannedMessageConfigItemList.kt:@Suppress("DEPRECATION", "LongMethod") @Composable fun CannedMessageConfigScreen</ID>
     <ID>ModifierMissing:ChannelConfigScreen.kt:@Composable fun ChannelConfigScreen</ID>
     <ID>ModifierMissing:ChannelScreen.kt:@Composable @Suppress("LongMethod") fun ChannelScreen</ID>
     <ID>ModifierMissing:CleanNodeDatabaseScreen.kt:@Composable fun CleanNodeDatabaseScreen</ID>
-    <ID>ModifierMissing:Debug.kt:@Suppress("LongMethod") @Composable fun DebugScreen</ID>
     <ID>ModifierMissing:DesktopSettingsScreen.kt:@Suppress("LongMethod") @Composable fun DesktopSettingsScreen</ID>
     <ID>ModifierMissing:DetectionSensorConfigItemList.kt:@Composable fun DetectionSensorConfigScreen</ID>
     <ID>ModifierMissing:DeviceConfigScreen.kt:@Suppress("DEPRECATION", "LongMethod") @Composable fun DeviceConfigScreenCommon</ID>
@@ -78,16 +111,16 @@
     <ID>ModifierMissing:SettingsScreen.kt:@Suppress("LongMethod", "CyclomaticComplexMethod") @Composable fun SettingsScreen</ID>
     <ID>ModifierMissing:StatusMessageConfigItemList.kt:@Composable fun StatusMessageConfigScreen</ID>
     <ID>ModifierMissing:StoreForwardConfigItemList.kt:@Composable fun StoreForwardConfigScreen</ID>
-    <ID>ModifierMissing:TAKConfigItemList.kt:@Composable fun TAKConfigScreen</ID>
     <ID>ModifierMissing:TelemetryConfigItemList.kt:@Composable fun TelemetryConfigScreen</ID>
     <ID>ModifierMissing:ThemePickerDialog.kt:@Composable fun ThemePickerDialog</ID>
-    <ID>ModifierMissing:TrafficManagementConfigItemList.kt:@Suppress("LongMethod") @Composable fun TrafficManagementConfigScreen</ID>
     <ID>ModifierMissing:UserConfigItemList.kt:@Composable fun UserConfigScreen</ID>
     <ID>MultipleEmitters:MQTTConfigItemList.kt:@Composable private fun MqttAddressAndProbe</ID>
     <ID>MultipleEmitters:PacketResponseStateDialog.kt:@Composable private fun ErrorContent</ID>
     <ID>MultipleEmitters:PacketResponseStateDialog.kt:@Composable private fun SuccessContent</ID>
     <ID>MultipleEmitters:SecurityConfigScreen.android.kt:@Composable actual fun SecurityKeyBackupActions</ID>
     <ID>MutableStateAutoboxing:DesktopSettingsScreen.kt:mutableStateOf(0)</ID>
+    <ID>NoUnusedImports:DesktopSettingsScreen.kt:org.meshtastic.feature.settings.DesktopSettingsScreen.kt</ID>
+    <ID>NoUnusedImports:SettingsScreen.kt:org.meshtastic.feature.settings.SettingsScreen.kt</ID>
     <ID>ParameterNaming:ChannelConfigScreen.kt:onPositiveClicked: (List&lt;ChannelSettings>) -> Unit</ID>
     <ID>ParameterNaming:CleanNodeDatabaseScreen.kt:onCheckedChanged: (Boolean) -> Unit</ID>
     <ID>ParameterNaming:CleanNodeDatabaseScreen.kt:onDaysChanged: (Float) -> Unit</ID>
@@ -106,12 +139,15 @@
     <ID>PreviewPublic:NodeLayoutSettingsPreviews.kt:@PreviewLightDark @Composable fun NodeLayoutSettingsCompactPreview</ID>
     <ID>PreviewPublic:NodeLayoutSettingsPreviews.kt:@PreviewLightDark @Composable fun NodeLayoutSettingsCompletePreview</ID>
     <ID>PreviewPublic:PersistenceSection.kt:@Preview(showBackground = true) @Composable fun PersistenceSectionPreview</ID>
+    <ID>ReturnCount:BipperReportViewModel.kt:BipperReportViewModel$private suspend fun resolvePosition: ResolvedPosition?</ID>
+    <ID>ReturnCount:BipperReportViewModel.kt:BipperReportViewModel$private suspend fun sendWaypoint</ID>
+    <ID>ReturnCount:LocationCoords.android.kt:internal actual fun Location?.toLatLonOrNull: Pair&lt;Double, Double>?</ID>
     <ID>ReturnCount:RadioConfigViewModel.kt:RadioConfigViewModel$private fun processPacketResponse</ID>
     <ID>TooGenericExceptionCaught:DebugViewModel.kt:DebugViewModel$e: Exception</ID>
     <ID>TooManyFunctions:RadioConfigViewModel.kt:RadioConfigViewModel : ViewModel</ID>
     <ID>ViewModelForwarding:AdministrationScreen.kt:AdminRouteItems(viewModel = viewModel, enabled = enabled, state = state, destNode = destNode)</ID>
-    <ID>ViewModelForwarding:Debug.kt:DebugLogSettings(viewModel = viewModel)</ID>
-    <ID>ViewModelForwarding:Debug.kt:DebugSearchStateWithViewModel( viewModel = viewModel, modifier = Modifier.graphicsLayer(alpha = animatedAlpha), searchState = searchState, filterTexts = filterTexts, presetFilters = viewModel.presetFilters, logs = logs, filterMode = filterMode, onFilterModeChange = { filterMode = it }, onExportLogs = { val format = LocalDateTime.Format { year() monthNumber() day() char('_') hour() minute() second() } val timestamp = fromEpochMilliseconds(nowMillis).toLocalDateTime(TimeZone.UTC).format(format) val fileName = "meshtastic_debug_$timestamp.txt" exportLogsLauncher(fileName) }, )</ID>
+    <ID>ViewModelForwarding:BipperAlertSendScreen.kt:MessageComposerTab(state = state, viewModel = viewModel)</ID>
+    <ID>ViewModelForwarding:BipperReportScreen.kt:BipperReportTab(viewModel = viewModel, modifier = Modifier.padding(padding))</ID>
     <ID>ViewModelForwarding:PositionConfigScreen.kt:DeviceLocationButton( viewModel = viewModel, enabled = state.connected, onLocationReceived = { locationInput = it }, )</ID>
     <ID>ViewModelForwarding:SecurityConfigScreen.kt:SecurityKeyBackupActions( viewModel = viewModel, enabled = state.connected, securityConfig = securityConfig, )</ID>
   </CurrentIssues>

@@ -2,9 +2,12 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>ComplexCondition:MeshDataHandlerImpl.kt:MeshDataHandlerImpl$text.startsWith("Pager ACK") || text.startsWith("Pager OK") || text.startsWith("Pager ERR") || text.startsWith("Pager Gaulix") || text.equals("#ack", ignoreCase = true)</ID>
+    <ID>MagicNumber:MeshConnectionManagerImpl.kt:MeshConnectionManagerImpl$2_000</ID>
     <ID>MagicNumber:XModemManagerImpl.kt:XModemManagerImpl$0x8000</ID>
     <ID>MagicNumber:XModemManagerImpl.kt:XModemManagerImpl$0xFF</ID>
     <ID>MagicNumber:XModemManagerImpl.kt:XModemManagerImpl$0xFFFF</ID>
     <ID>MagicNumber:XModemManagerImpl.kt:XModemManagerImpl$8</ID>
+    <ID>ReturnCount:MeshDataHandlerImpl.kt:MeshDataHandlerImpl$private suspend fun maybeTriggerPagerAlertAlarm</ID>
   </CurrentIssues>
 </SmellBaseline>

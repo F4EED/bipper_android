@@ -58,7 +58,7 @@ Implémentation shell : `MeshtasticNavigationSuite` + `LocalOpenBipperAlertSend`
 
 À la réception d’un message `#alerte` / `#secours` / `#vigilance` / `#info` (pas `#fin`, pas l’écho local) :
 
-1. Service premier plan `PagerAlertAlarmService` — alarme **anxiogène** : Morse **SOS SOS** en square 3 kHz (AudioTrack / USAGE_ALARM) + sirène américaine type SAMU (wail 700→1600 Hz puis yelp rapide), volume max (ALARM+RING+MUSIC), haut-parleur forcé, vibration amplitude max (SOS + rafale), jusqu’à ACK.
+1. Service premier plan `PagerAlertAlarmService` — alarme **anxiogène** : Morse **SOS SOS** 3 kHz + sirène US/SAMU (wail/yelp) via **MediaPlayer** (WAV 44.1 kHz, fiable Crosscall) avec repli ToneGenerator, volume max (ALARM+RING+MUSIC), haut-parleur forcé, vibration amplitude max (SOS + rafale), jusqu’à ACK.
 2. UI rouge plein écran : **overlay Compose** si GerMaCrise est au premier plan ; sinon réveil type `AlarmClock` + `PagerAlertAlarmActivity` (meilleure percée OEM / Crosscall).
 3. Bouton **J'ai pris connaissance** → coupe la sonnerie **immédiatement**, puis :
    - **Bipper connecté** : envoie `#ack` en local (même procédure que l’appui bouton firmware → `acknowledgeAlert` : broadcast Alerte + DM émetteur + coupe buzzer bip + GPS Fr_Balise) ;

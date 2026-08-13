@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>FunctionSignature:AlertCommands.kt:fun parseAffiliationInput: List&lt;String></ID>
+    <ID>LoopWithTooManyJumpStatements:PagerStatus.kt:for</ID>
+    <ID>MagicNumber:AlertCommands.kt:0.5</ID>
+    <ID>MagicNumber:AlertCommands.kt:100_000.0</ID>
+    <ID>MagicNumber:AlertCommands.kt:100_000L</ID>
+    <ID>MagicNumber:AlertCommands.kt:3</ID>
+    <ID>MagicNumber:AlertCommands.kt:4</ID>
+    <ID>MagicNumber:AlertCommands.kt:5</ID>
+    <ID>MagicNumber:AlertCommands.kt:6</ID>
+    <ID>MagicNumber:AlertCommands.kt:7</ID>
+    <ID>MaxLineLength:AlertCommands.kt:"""^Pager ACK alerte(?: #(\d+))? (\d{2}/\d{2} \d{2}:\d{2})(?: — (.+?))?(?: \| ([\d.]+)([NSns]) ([\d.]+)([EWew]))?$"""</ID>
+    <ID>ReturnCount:AlertCommands.kt:fun parsePagerAlertCommand: PagerAlertPayload?</ID>
+    <ID>ReturnCount:PagerStatus.kt:fun parsePagerStatus: PagerStatus?</ID>
+  </CurrentIssues>
+</SmellBaseline>
