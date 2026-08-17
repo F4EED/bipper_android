@@ -142,11 +142,16 @@ Flash M2 PC crise : `pio run -e thinknode_m2-gaulix -t upload --upload-port COMx
 
 > **PC crise via le client web** (pas cette app) : USB = Web Serial → **Chromium / Chrome / Edge** recommandés. Firefox < 151 et Safari ne gèrent pas l’USB navigateur. Sous **Linux**, Chromium et Chrome masquent Web Bluetooth tant que `chrome://flags/#enable-experimental-web-platform-features` n’est pas *Enabled*. Le lanceur web ouvre un **profil dédié** (les flags d’un Chromium déjà ouvert sont ignorés). Snap : `sudo snap connect chromium:bluez`. Voir web `docs/BIPPER-WEB.md`.
 >
-> Correctif à appliquer sur [client_web_MT_bipper](https://github.com/F4EED/client_web_MT_bipper) :
+> Correctif Web Bluetooth Linux / Chromium :
+>
+> - fichiers déjà dans ce dépôt : `integrations/client_web_MT_bipper/`
+> - appliquer sur un clone du client web :
 >
 > ```bash
-> git am /chemin/vers/bipper_android/docs/patches/0001-fix-web-bluetooth-linux.patch
+> bash integrations/client_web_MT_bipper/apply-to-web-client.sh /chemin/vers/client_web_MT_bipper
 > ```
+>
+> - ou `git am docs/patches/0001-fix-web-bluetooth-linux.patch`
 >
 > **Messages multi-canaux** : si le client web affiche le même texte sur Fr_Balise / Fr_EMCOM / Fr_BlaBla alors que **cette app** (même nœud en USB/BT) est correcte → bug historique web (OPFS), pas firmware ni APK. Pas de rebuild Android pour ce correctif.
 
