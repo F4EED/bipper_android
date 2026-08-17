@@ -140,7 +140,7 @@ Détection HW pager : `SEEED_WIO_TRACKER_L1` / `_EINK` / `THINKNODE_M1` / `THINK
 Usine PC crise (`GAULIX_PC_NODE`) : nom long **Gaulix PC Crise**, nom court **🔴**, rôle **CLIENT**, rebroadcast **LOCAL_ONLY**, EU868 / canaux Gaulix.  
 Flash M2 PC crise : `pio run -e thinknode_m2-gaulix -t upload --upload-port COMx` (CH340).
 
-> **PC crise via le client web** (pas cette app) : USB = Web Serial → **Chrome / Edge** recommandés. Firefox < 151 et Safari ne gèrent pas l’USB navigateur. Sous **Linux**, Chrome masque Web Bluetooth tant que `chrome://flags/#enable-experimental-web-platform-features` n’est pas *Enabled* (le lanceur web ouvre Chrome avec ce flag). Voir web `docs/BIPPER-WEB.md`.
+> **PC crise via le client web** (pas cette app) : USB = Web Serial → **Chromium / Chrome / Edge** recommandés. Firefox < 151 et Safari ne gèrent pas l’USB navigateur. Sous **Linux**, Chromium et Chrome masquent Web Bluetooth tant que `chrome://flags/#enable-experimental-web-platform-features` n’est pas *Enabled*. Le lanceur web ouvre un **profil dédié** (les flags d’un Chromium déjà ouvert sont ignorés). Snap : `sudo snap connect chromium:bluez`. Voir web `docs/BIPPER-WEB.md`.
 >
 > Correctif à appliquer sur [client_web_MT_bipper](https://github.com/F4EED/client_web_MT_bipper) :
 >

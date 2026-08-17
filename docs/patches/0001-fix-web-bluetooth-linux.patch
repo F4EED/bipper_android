@@ -1,7 +1,7 @@
 From b0ebefb043db5cdf490cf77cf96fbdbacb64cb8b Mon Sep 17 00:00:00 2001
 From: Cursor Agent <cursoragent@cursor.com>
 Date: Mon, 17 Aug 2026 13:39:30 +0000
-Subject: [PATCH] fix(web): activer Web Bluetooth sous Linux
+Subject: [PATCH 1/2] fix(web): activer Web Bluetooth sous Linux
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -786,6 +786,412 @@ index 0000000..2408159
 +
 +echo "Impossible d'ouvrir un navigateur. Allez sur ${URL} avec Google Chrome."
 +exit 1
+-- 
+2.43.0
+
+
+From fd0d11f92b533bf718883b00a608a608a1a95c75 Mon Sep 17 00:00:00 2001
+From: Cursor Agent <cursoragent@cursor.com>
+Date: Mon, 17 Aug 2026 13:46:22 +0000
+Subject: [PATCH 2/2] =?UTF-8?q?fix(web):=20Web=20Bluetooth=20sous=20Chromi?=
+ =?UTF-8?q?um=20Linux=20(profil=20d=C3=A9di=C3=A9)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Chromium ignore les flags si une instance tourne déjà. Le lanceur ouvre
+un profil GerMaCrise isolé, priorise Chromium (apt et snap), et tente
+snap connect chromium:bluez.
+---
+ apps/web/public/i18n/locales/en/dialog.json   |  10 +-
+ .../web/public/i18n/locales/fr-FR/dialog.json |  10 +-
+ .../core/browser/webBluetoothSupport.test.ts  |  12 ++
+ creer-icone.sh                                |   4 +-
+ docs/BIPPER-WEB.md                            |  14 ++-
+ docs/INSTALL-DOCKER.md                        |   4 +-
+ docs/INSTALL-SRV-WEB.md                       |   4 +-
+ docs/install_local.md                         |   4 +-
+ install.sh                                    |  10 +-
+ scripts/open-chromium-webbluetooth.sh         | 115 ++++++++++++++----
+ 10 files changed, 134 insertions(+), 53 deletions(-)
+
+diff --git a/apps/web/public/i18n/locales/en/dialog.json b/apps/web/public/i18n/locales/en/dialog.json
+index b05ccd3..e9287c7 100644
+--- a/apps/web/public/i18n/locales/en/dialog.json
++++ b/apps/web/public/i18n/locales/en/dialog.json
+@@ -33,9 +33,9 @@
+     "title": "Add connection",
+     "description": "Choose a connection type and fill in the details",
+     "validation": {
+-      "requiresWebBluetooth": "This connection type requires <0>Web Bluetooth</0>. Please use a supported browser, like Chrome or Edge.",
+-      "requiresWebBluetoothUnsupportedBrowser": "This browser does not expose <0>Web Bluetooth</0> (Firefox, Safari). Use Google Chrome or Microsoft Edge, or connect over USB (Serial tab).",
+-      "requiresWebBluetoothLinux": "On Linux, Chrome hides <0>Web Bluetooth</0> until experimental web platform features are enabled. Open chrome://flags/#enable-experimental-web-platform-features, set it to Enabled, then relaunch Chrome. The GerMaCrise launcher starts Chrome with this flag. Alternative: USB via the Serial tab.",
++      "requiresWebBluetooth": "This connection type requires <0>Web Bluetooth</0>. Please use a supported browser, like Chromium, Chrome, or Edge.",
++      "requiresWebBluetoothUnsupportedBrowser": "This browser does not expose <0>Web Bluetooth</0> (Firefox, Safari). Use Chromium, Google Chrome, or Microsoft Edge, or connect over USB (Serial tab).",
++      "requiresWebBluetoothLinux": "On Linux, Chromium and Chrome hide <0>Web Bluetooth</0> until experimental web platform features are enabled. Use the GerMaCrise shortcut (dedicated Chromium/Chrome profile with the flag). Or open chrome://flags/#enable-experimental-web-platform-features → Enabled and relaunch. Snap Chromium: snap connect chromium:bluez. Alternative: USB via the Serial tab.",
+       "requiresWebSerial": "This connection type requires <0>Web Serial</0>. Please use a supported browser, like Chrome or Edge.",
+       "requiresSecureContext": "This application requires a <0>secure context</0>. Please connect using HTTPS or localhost.",
+       "additionallyRequiresSecureContext": "Additionally, it requires a <0>secure context</0>. Please connect using HTTPS or localhost."
+@@ -47,7 +47,7 @@
+       },
+       "notSupported": {
+         "title": "Web Bluetooth not supported",
+-        "description": "Your browser or device does not support Web Bluetooth. On Linux, enable chrome://flags/#enable-experimental-web-platform-features in Chrome, or use USB (Serial)."
++        "description": "Your browser or device does not support Web Bluetooth. On Linux, use the GerMaCrise shortcut (Chromium or Chrome with Web Bluetooth), or USB (Serial)."
+       },
+       "short": "BT: {{deviceName}}",
+       "long": "Bluetooth Device",
+@@ -56,7 +56,7 @@
+       "selected": "Bluetooth device selected",
+       "notSelected": "No device selected",
+       "helperText": "Uses the Meshtastic Bluetooth service for discovery.",
+-      "helperTextLinux": "Linux: Chrome hides Web Bluetooth until chrome://flags/#enable-experimental-web-platform-features is Enabled. Relaunch via the GerMaCrise shortcut, or use USB (Serial)."
++      "helperTextLinux": "Linux: Chromium and Chrome hide Web Bluetooth until experimental features are on. Use the GerMaCrise shortcut (dedicated profile), or USB (Serial)."
+     },
+     "serialConnection": {
+       "namePlaceholder": "My Serial Node",
+diff --git a/apps/web/public/i18n/locales/fr-FR/dialog.json b/apps/web/public/i18n/locales/fr-FR/dialog.json
+index d13875e..060d408 100644
+--- a/apps/web/public/i18n/locales/fr-FR/dialog.json
++++ b/apps/web/public/i18n/locales/fr-FR/dialog.json
+@@ -33,9 +33,9 @@
+     "title": "Add connection",
+     "description": "Choose a connection type and fill in the details",
+     "validation": {
+-      "requiresWebBluetooth": "Ce type de connexion nécessite <0>Web Bluetooth</0>. Veuillez utiliser un navigateur compatible, comme Chrome ou Edge.",
+-      "requiresWebBluetoothUnsupportedBrowser": "Ce navigateur n'expose pas <0>Web Bluetooth</0> (Firefox, Safari). Utilisez Google Chrome ou Microsoft Edge, ou connectez le nœud en USB (onglet Serial).",
+-      "requiresWebBluetoothLinux": "Sous Linux, Chrome masque <0>Web Bluetooth</0> tant que les fonctionnalités expérimentales ne sont pas activées. Ouvrez chrome://flags/#enable-experimental-web-platform-features, passez à Enabled, puis relancez Chrome. Le raccourci GerMaCrise lance Chrome avec cette option. Alternative : USB via l'onglet Serial.",
++      "requiresWebBluetooth": "Ce type de connexion nécessite <0>Web Bluetooth</0>. Veuillez utiliser un navigateur compatible, comme Chromium, Chrome ou Edge.",
++      "requiresWebBluetoothUnsupportedBrowser": "Ce navigateur n'expose pas <0>Web Bluetooth</0> (Firefox, Safari). Utilisez Chromium, Google Chrome ou Microsoft Edge, ou connectez le nœud en USB (onglet Serial).",
++      "requiresWebBluetoothLinux": "Sous Linux, Chromium et Chrome masquent <0>Web Bluetooth</0> tant que les fonctionnalités expérimentales ne sont pas activées. Utilisez le raccourci GerMaCrise (profil Chromium/Chrome dédié avec le flag). Ou chrome://flags/#enable-experimental-web-platform-features → Enabled puis relancer. Snap : snap connect chromium:bluez. Alternative : USB via l'onglet Serial.",
+       "requiresWebSerial": "Ce type de connexion nécessite <0>Web Serial</0>. Veuillez utiliser un navigateur compatible, comme Chrome ou Edge.",
+       "requiresSecureContext": "Cette application nécessite un <0>contexte sécurisé</0>. Veuillez vous connecter via HTTPS ou localhost.",
+       "additionallyRequiresSecureContext": "Elle nécessite également un <0>contexte sécurisé</0>. Veuillez vous connecter via HTTPS ou localhost."
+@@ -47,7 +47,7 @@
+       },
+       "notSupported": {
+         "title": "Web Bluetooth non pris en charge",
+-        "description": "Votre navigateur n'expose pas Web Bluetooth. Sous Linux, activez chrome://flags/#enable-experimental-web-platform-features dans Chrome, ou utilisez l'USB (Serial)."
++        "description": "Votre navigateur n'expose pas Web Bluetooth. Sous Linux, utilisez le raccourci GerMaCrise (Chromium ou Chrome avec Web Bluetooth), ou l'USB (Serial)."
+       },
+       "short": "BT: {{deviceName}}",
+       "long": "Bluetooth Device",
+@@ -56,7 +56,7 @@
+       "selected": "Bluetooth device selected",
+       "notSelected": "No device selected",
+       "helperText": "Uses the Meshtastic Bluetooth service for discovery.",
+-      "helperTextLinux": "Linux : Chrome masque Web Bluetooth tant que chrome://flags/#enable-experimental-web-platform-features n'est pas à Enabled. Relancez via le raccourci GerMaCrise, ou utilisez l'USB (Serial)."
++      "helperTextLinux": "Linux : Chromium et Chrome masquent Web Bluetooth sans flag expérimental. Utilisez le raccourci GerMaCrise (profil dédié), ou l'USB (Serial)."
+     },
+     "serialConnection": {
+       "namePlaceholder": "My Serial Node",
+diff --git a/apps/web/src/core/browser/webBluetoothSupport.test.ts b/apps/web/src/core/browser/webBluetoothSupport.test.ts
+index 46abbfd..45ae5f0 100644
+--- a/apps/web/src/core/browser/webBluetoothSupport.test.ts
++++ b/apps/web/src/core/browser/webBluetoothSupport.test.ts
+@@ -72,6 +72,18 @@ describe("getWebBluetoothBlockReason", () => {
+     ).toBe("unsupported-browser");
+   });
+ 
++  it("detects Ubuntu Chromium on Linux without the experimental flag", () => {
++    expect(
++      getWebBluetoothBlockReason(
++        {
++          userAgent:
++            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Ubuntu Chromium/131.0.6778.85 Chrome/131.0.6778.85 Safari/537.36",
++        },
++        true,
++      ),
++    ).toBe("linux-experimental-flag");
++  });
++
+   it("detects Chrome on Linux without the experimental flag", () => {
+     expect(
+       getWebBluetoothBlockReason(
+diff --git a/creer-icone.sh b/creer-icone.sh
+index 8867acf..554e4cb 100644
+--- a/creer-icone.sh
++++ b/creer-icone.sh
+@@ -65,9 +65,9 @@ echo ""
+ echo "========================================"
+ echo "  GerMaCrise - serveur local"
+ echo "========================================"
+-echo "  Ouvrez Google Chrome (pas Firefox) :"
++echo "  Ouvrez Chromium / Chrome (pas Firefox) :"
+ echo "    http://localhost:${PORT}"
+-echo "  Bluetooth Linux : Chrome avec flags Web Bluetooth."
++echo "  Bluetooth Linux : profil GerMaCrise + flags Web Bluetooth."
+ echo "  Laissez cette fenetre ouverte."
+ echo "  Ctrl+C pour arreter."
+ echo "========================================"
+diff --git a/docs/BIPPER-WEB.md b/docs/BIPPER-WEB.md
+index 8f47186..15460aa 100644
+--- a/docs/BIPPER-WEB.md
++++ b/docs/BIPPER-WEB.md
+@@ -182,8 +182,8 @@ La connexion USB passe par l’API **Web Serial** (`navigator.serial`). Sans ell
+ 
+ | Navigateur | USB (Web Serial) | BLE (Web Bluetooth) | Notes |
+ |:-----------|:-----------------|:--------------------|:------|
+-| **Chrome** / **Edge** (Chromium) | ✅ recommandé | ✅ **sauf Linux** sans flag | Cible PC crise |
+-| **Chrome / Edge sous Linux** | ✅ | ⚠️ flag expérimental | Voir § BLE Linux ci-dessous |
++| **Chrome** / **Chromium** / **Edge** | ✅ recommandé | ✅ **sauf Linux** sans flag | Cible PC crise |
++| **Chrome / Chromium / Edge sous Linux** | ✅ | ⚠️ flag + profil GerMaCrise | Voir § BLE Linux ci-dessous |
+ | **Firefox** ≥ **151** | ✅ possible | ❌ jamais | USB OK ; BLE impossible. En cas de doute, Chrome/Edge |
+ | Firefox < 151 | ❌ | ❌ | Pas d’API série |
+ | Safari | ❌ | ❌ | Pas de Web Serial / Web Bluetooth |
+@@ -199,14 +199,16 @@ Web Bluetooth (BLE) : Chromium surtout ; **Firefox et Safari ne l’exposent jam
+ 
+ ### BLE sous Linux (*Web Bluetooth not supported*)
+ 
+-Sous Linux, **Chrome masque `navigator.bluetooth`** tant que les fonctionnalités expérimentales ne sont pas activées. Ce n’est pas un bug GerMaCrise : c’est le comportement documenté de Chrome ([Web Bluetooth](https://developer.chrome.com/docs/capabilities/bluetooth)).
++Sous Linux, **Chromium et Chrome masquent `navigator.bluetooth`** tant que les fonctionnalités expérimentales ne sont pas activées. Ce n’est pas un bug GerMaCrise : c’est le comportement documenté ([Web Bluetooth](https://developer.chrome.com/docs/capabilities/bluetooth)).
+ 
+-Le lanceur (`demarrer.sh` / icône Bureau) ouvre **Google Chrome ou Edge** avec `--enable-experimental-web-platform-features` (pas le navigateur par défaut, souvent Firefox).
++Si Chromium est **déjà ouvert** sans ces flags, relancer `chromium --enable-experimental-web-platform-features` n’ouvre qu’un onglet dans le processus existant — les flags sont ignorés.
++
++Le lanceur (`demarrer.sh` / icône Bureau) ouvre **Chromium, Chrome ou Edge** avec un **profil dédié** GerMaCrise (`~/.config/germa-crise-browser`) et `--enable-experimental-web-platform-features` (pas Firefox).
+ 
+ À la main :
+ 
+-1. Installer **Google Chrome** (paquet `.deb`, pas le Chromium *snap* Ubuntu — BlueZ y est souvent bloqué).
+-2. Ouvrir `chrome://flags/#enable-experimental-web-platform-features` → **Enabled** → relancer Chrome.
++1. **Chromium** (paquet Debian/Ubuntu **ou** snap) et Google Chrome conviennent. Snap : `sudo snap connect chromium:bluez` si le sélecteur BLE reste vide.
++2. Préférer le **raccourci GerMaCrise** (profil isolé + flags). Sinon : `chrome://flags/#enable-experimental-web-platform-features` → **Enabled** → **tout fermer** puis relancer Chromium.
+ 3. Ouvrir **http://localhost:5173** (pas `http://192.168.x.x`).
+ 4. Sinon : onglet **Serial** (USB) — fonctionne sans ce flag, y compris Firefox ≥ 151.
+ 
+diff --git a/docs/INSTALL-DOCKER.md b/docs/INSTALL-DOCKER.md
+index 94e4378..1d24a08 100644
+--- a/docs/INSTALL-DOCKER.md
++++ b/docs/INSTALL-DOCKER.md
+@@ -195,8 +195,8 @@ docker compose up -d --build
+ | --- | --- |
+ | `ADD failed: … apps/web/dist` | Lancer le build **avant** `docker build`, et utiliser le contexte à la **racine** du monorepo |
+ | Page blanche / 404 sur refresh | Config Nginx SPA déjà fournie (`try_files … /index.html`) ; ne pas remplacer `default.conf` sans équivalent |
+-| USB / Bluetooth indisponible | Passer en HTTPS (ou rester sur `localhost`) ; vérifier Chrome/Edge (Web Serial). Sous Linux, Web Bluetooth exige le flag expérimental — voir [BIPPER-WEB.md](./BIPPER-WEB.md) § BLE Linux |
+-| *Web Bluetooth not supported* | Firefox/Safari : impossible. Chrome Linux : activer `chrome://flags/#enable-experimental-web-platform-features` ou USB |
++| USB / Bluetooth indisponible | Passer en HTTPS (ou rester sur `localhost`) ; Chromium / Chrome / Edge. Sous Linux, Web Bluetooth exige le flag expérimental **et** un processus lancé avec ce flag (raccourci GerMaCrise) — voir [BIPPER-WEB.md](./BIPPER-WEB.md) § BLE Linux |
++| *Web Bluetooth not supported* | Firefox/Safari : impossible. Chromium/Chrome Linux : raccourci GerMaCrise, ou `chrome://flags/#enable-experimental-web-platform-features` puis **tout fermer** et relancer. Snap : `sudo snap connect chromium:bluez`. Sinon USB |
+ | *Web Serial not supported* | Navigateur incompatible — Chrome ou Edge |
+ | Port déjà utilisé | Changer le mapping : `-p 3000:8080` |
+ 
+diff --git a/docs/INSTALL-SRV-WEB.md b/docs/INSTALL-SRV-WEB.md
+index 73737d6..d5579a2 100644
+--- a/docs/INSTALL-SRV-WEB.md
++++ b/docs/INSTALL-SRV-WEB.md
+@@ -288,8 +288,8 @@ dans `/var/www/…/bipper/`. Sans cela, les assets et le routeur casseront.
+ | 404 en rechargeant `/settings/bipper` | Fallback SPA manquant (`try_files` / `RewriteRule`) |
+ | Page blanche | Mauvais `DocumentRoot`, ou build incomplet |
+ | i18n / textes manquants | Dossier `i18n/` non recopié depuis `dist/` |
+-| USB / BLE gris | Site en HTTP hors localhost ; sous Linux, Web Bluetooth exige le flag Chrome expérimental — voir [BIPPER-WEB.md](./BIPPER-WEB.md) § BLE Linux |
+-| *Web Bluetooth not supported* | Firefox/Safari : impossible. Chrome Linux : `chrome://flags/#enable-experimental-web-platform-features` → Enabled, ou USB |
++| USB / BLE gris | Site en HTTP hors localhost ; sous Linux, Chromium/Chrome exigent le flag expérimental — voir [BIPPER-WEB.md](./BIPPER-WEB.md) § BLE Linux |
++| *Web Bluetooth not supported* | Firefox/Safari : impossible. Chromium/Chrome Linux : raccourci GerMaCrise ou `chrome://flags/#enable-experimental-web-platform-features` (fermer toutes les fenêtres). Snap : `sudo snap connect chromium:bluez`. Sinon USB |
+ | *Web Serial not supported* | Navigateur sans API (Firefox < 151, Safari) — utiliser **Chrome** ou **Edge** |
+ | Connexion USB qui tourne puis échoue | Autre app sur le COM, ou reboot ESP32 — un seul client série ; attendre ~5–10 s après Connecter |
+ | Ancienne UI après update | Cache navigateur / CDN — `index.html` en `no-cache` |
+diff --git a/docs/install_local.md b/docs/install_local.md
+index d7f7852..b4d9e66 100644
+--- a/docs/install_local.md
++++ b/docs/install_local.md
+@@ -11,9 +11,9 @@ wget -O install.sh https://raw.githubusercontent.com/F4EED/client_web_MT_bipper/
+ bash install.sh
+ ```
+ 
+-Puis **Google Chrome** → **http://localhost:5173** (pas Firefox : pas de Web Bluetooth).
++Puis **Chromium ou Google Chrome** → **http://localhost:5173** (pas Firefox : pas de Web Bluetooth).
+ 
+-Sous Linux, le lanceur ouvre Chrome avec Web Bluetooth. Sinon : `chrome://flags/#enable-experimental-web-platform-features` → Enabled, relancer Chrome. USB (onglet Serial) reste l’alternative.
++Sous Linux, le lanceur ouvre Chromium/Chrome avec un profil dédié et Web Bluetooth. Snap : `sudo snap connect chromium:bluez` si besoin. USB (onglet Serial) reste l’alternative.
+ 
+ Relancer : icône **GerMaCrise** sur le Bureau (ou `~/demarrer-GerMaCrise.sh`).
+ 
+diff --git a/install.sh b/install.sh
+index 3f31ef7..ca0ac8e 100644
+--- a/install.sh
++++ b/install.sh
+@@ -89,7 +89,7 @@ echo ""
+ echo "========================================"
+ echo "  GerMaCrise — serveur local"
+ echo "========================================"
+-echo "  Ouvrez Chrome / Chromium (pas Firefox) :"
++echo "  Ouvrez Chromium / Chrome (pas Firefox) :"
+ echo "    http://localhost:${PORT}"
+ echo "  Laissez cette fenêtre ouverte."
+ echo "  Ctrl+C pour arrêter."
+@@ -117,11 +117,13 @@ echo ""
+ echo "========================================"
+ echo "  C'est prêt."
+ echo ""
+-echo "  → Ouvrez Google Chrome (pas Firefox) :"
++echo "  → Ouvrez Chromium ou Google Chrome (pas Firefox) :"
+ echo "       http://localhost:${PORT}"
+-echo "  → Bluetooth Linux : le lanceur ouvre Chrome avec Web Bluetooth."
++echo "  → Bluetooth Linux : le lanceur ouvre Chromium/Chrome (profil dédié)."
++echo "       Snap : sudo snap connect chromium:bluez"
+ echo "       Sinon : chrome://flags/#enable-experimental-web-platform-features"
+-echo "       → Enabled, puis relancer Chrome. Ou utilisez l'USB (Serial)."
++echo "       → Enabled, fermer toutes les fenêtres Chromium, relancer."
++echo "       Ou utilisez l'USB (Serial)."
+ echo ""
+ echo "  → Relancer plus tard :"
+ echo "       • Icône « GerMaCrise » sur le Bureau"
+diff --git a/scripts/open-chromium-webbluetooth.sh b/scripts/open-chromium-webbluetooth.sh
+index 2408159..7a7eed8 100755
+--- a/scripts/open-chromium-webbluetooth.sh
++++ b/scripts/open-chromium-webbluetooth.sh
+@@ -1,19 +1,26 @@
+ #!/usr/bin/env bash
+-# Ouvre GerMaCrise dans un navigateur Chromium avec Web Bluetooth.
++# Ouvre GerMaCrise dans Chrome / Chromium / Edge avec Web Bluetooth.
+ #
+-# Sous Linux, Chrome masque navigator.bluetooth tant que les fonctionnalités
+-# expérimentales ne sont pas activées :
+-#   chrome://flags/#enable-experimental-web-platform-features
+-# Voir https://developer.chrome.com/docs/capabilities/bluetooth
++# Sous Linux, Chromium et Chrome masquent navigator.bluetooth tant que les
++# fonctionnalités expérimentales ne sont pas activées. Si Chromium tourne déjà
++# SANS ces flags, un second lancement ne fait qu'ouvrir un onglet dans le
++# processus existant — d'où un profil dédié (--user-data-dir).
++#
++# Snap : tente `snap connect chromium:bluez` (BlueZ sinon bloqué).
+ #
+ # Usage : bash scripts/open-chromium-webbluetooth.sh [URL]
+ set -euo pipefail
+ 
+ URL="${1:-http://localhost:5173}"
++PROFILE="${XDG_CONFIG_HOME:-$HOME/.config}/germa-crise-browser"
+ 
+ FLAGS=(
++  --user-data-dir="${PROFILE}"
++  --no-first-run
++  --no-default-browser-check
+   --enable-experimental-web-platform-features
+   --enable-features=WebBluetooth
++  --enable-blink-features=WebBluetooth
+ )
+ 
+ is_snap_wrapper() {
+@@ -29,41 +36,99 @@ is_snap_wrapper() {
+   return 1
+ }
+ 
++snap_name_for() {
++  local bin="$1"
++  local bin_path target
++  bin_path="$(command -v "${bin}" 2>/dev/null || true)"
++  [[ -n "${bin_path}" ]] || return 1
++  target="$(readlink -f "${bin_path}" 2>/dev/null || echo "${bin_path}")"
++  if [[ "${target}" == /snap/* ]]; then
++    # /snap/chromium/current/usr/lib/chromium-browser/chrome → chromium
++    local part
++    part="$(echo "${target}" | awk -F/ '{print $3}')"
++    echo "${part}"
++    return 0
++  fi
++  case "${bin}" in
++    chromium|chromium-browser) echo "chromium" ;;
++    google-chrome|google-chrome-stable) echo "chromium" ;;
++    *) return 1 ;;
++  esac
++}
++
++ensure_snap_bluez() {
++  local bin="$1"
++  command -v snap >/dev/null 2>&1 || return 0
++  is_snap_wrapper "${bin}" || return 0
++  local name
++  name="$(snap_name_for "${bin}" 2>/dev/null || echo chromium)"
++  snap connect "${name}:bluez" 2>/dev/null || true
++  snap connect "${name}:bluetooth-control" 2>/dev/null || true
++}
++
+ try_open() {
+   local bin="$1"
+   command -v "${bin}" >/dev/null 2>&1 || return 1
+-  if is_snap_wrapper "${bin}"; then
+-    return 1
+-  fi
++  ensure_snap_bluez "${bin}"
++  mkdir -p "${PROFILE}"
+   nohup "${bin}" "${FLAGS[@]}" "${URL}" >/dev/null 2>&1 &
+-  echo "Navigateur : ${bin} (Web Bluetooth activé) → ${URL}"
++  echo "Navigateur : ${bin} (profil GerMaCrise + Web Bluetooth) → ${URL}"
+   return 0
+ }
+ 
+-# Préférer le .deb Google Chrome / Edge : le Chromium snap bloque souvent BlueZ.
++try_flatpak() {
++  command -v flatpak >/dev/null 2>&1 || return 1
++  local app
++  for app in org.chromium.Chromium com.google.Chrome com.microsoft.Edge \
++    com.brave.Browser com.github.Eloston.UngoogledChromium; do
++    if flatpak info "${app}" >/dev/null 2>&1; then
++      mkdir -p "${PROFILE}"
++      nohup flatpak run "${app}" "${FLAGS[@]}" "${URL}" >/dev/null 2>&1 &
++      echo "Navigateur : flatpak ${app} (profil GerMaCrise + Web Bluetooth) → ${URL}"
++      return 0
++    fi
++  done
++  return 1
++}
++
++# Si le navigateur par défaut est déjà Chromium/Chrome/Edge/Brave, on le garde.
++default_desktop="$(xdg-settings get default-web-browser 2>/dev/null || true)"
++case "${default_desktop}" in
++  *chromium*)
++    if try_open chromium; then exit 0; fi
++    if try_open chromium-browser; then exit 0; fi
++    ;;
++  *google-chrome*)
++    if try_open google-chrome; then exit 0; fi
++    if try_open google-chrome-stable; then exit 0; fi
++    ;;
++  *microsoft-edge*)
++    if try_open microsoft-edge; then exit 0; fi
++    if try_open microsoft-edge-stable; then exit 0; fi
++    ;;
++  *brave*)
++    if try_open brave-browser; then exit 0; fi
++    if try_open brave; then exit 0; fi
++    ;;
++esac
++
++# Chromium d'abord (apt, snap, ungoogled), puis Chrome / Edge / Brave.
++if try_open chromium; then exit 0; fi
++if try_open chromium-browser; then exit 0; fi
+ if try_open google-chrome-stable; then exit 0; fi
+ if try_open google-chrome; then exit 0; fi
+ if try_open microsoft-edge-stable; then exit 0; fi
+ if try_open microsoft-edge; then exit 0; fi
+-if try_open chromium-browser; then exit 0; fi
+-if try_open chromium; then exit 0; fi
+-
+-# Snap Chromium en dernier recours (API parfois présente, BlueZ souvent bloqué)
+-for snap_bin in chromium chromium-browser google-chrome; do
+-  if command -v "${snap_bin}" >/dev/null 2>&1; then
+-    nohup "${snap_bin}" "${FLAGS[@]}" "${URL}" >/dev/null 2>&1 &
+-    echo "Navigateur : ${snap_bin} (snap — BlueZ peut rester bloqué) → ${URL}"
+-    exit 0
+-  fi
+-done
++if try_open brave-browser; then exit 0; fi
++if try_open brave; then exit 0; fi
++if try_flatpak; then exit 0; fi
+ 
+-# Firefox / navigateur par défaut : pas de Web Bluetooth
+ if command -v xdg-open >/dev/null 2>&1; then
+-  echo "Aucun Chrome/Edge/Chromium trouvé. xdg-open (souvent Firefox) : pas de Web Bluetooth."
+-  echo "Installez Google Chrome, ou utilisez l'onglet Serial (USB)."
++  echo "Aucun Chromium/Chrome/Edge trouvé. xdg-open (souvent Firefox) : pas de Web Bluetooth."
++  echo "Installez Chromium ou Google Chrome, ou utilisez l'onglet Serial (USB)."
+   xdg-open "${URL}" >/dev/null 2>&1 &
+   exit 0
+ fi
+ 
+-echo "Impossible d'ouvrir un navigateur. Allez sur ${URL} avec Google Chrome."
++echo "Impossible d'ouvrir un navigateur. Allez sur ${URL} avec Chromium ou Chrome."
+ exit 1
 -- 
 2.43.0
 
