@@ -1,0 +1,791 @@
+From b0ebefb043db5cdf490cf77cf96fbdbacb64cb8b Mon Sep 17 00:00:00 2001
+From: Cursor Agent <cursoragent@cursor.com>
+Date: Mon, 17 Aug 2026 13:39:30 +0000
+Subject: [PATCH] fix(web): activer Web Bluetooth sous Linux
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Chrome Linux masque navigator.bluetooth tant que les fonctionnalités
+expérimentales ne sont pas activées ; xdg-open ouvrait souvent Firefox.
+Le lanceur démarre Chrome/Edge avec le flag, l'UI explique le cas Linux,
+et Permissions-Policy autorise bluetooth/serial.
+---
+ apps/web/infra/default.conf                   |   2 +
+ apps/web/public/i18n/locales/en/dialog.json   |   7 +-
+ .../web/public/i18n/locales/fr-FR/dialog.json |  11 +-
+ .../AddConnectionDialog.tsx                   |  41 +++++-
+ .../core/browser/webBluetoothSupport.test.ts  | 122 ++++++++++++++++++
+ .../src/core/browser/webBluetoothSupport.ts   |  75 +++++++++++
+ apps/web/src/core/connections/transports.ts   |   2 +-
+ .../core/hooks/useBrowserFeatureDetection.ts  |  16 ++-
+ apps/web/vercel.json                          |   4 +
+ apps/web/vite.config.ts                       |  28 ++--
+ creer-icone.sh                                |   7 +-
+ docs/BIPPER-WEB.md                            |  28 +++-
+ docs/INSTALL-DOCKER.md                        |   3 +-
+ docs/INSTALL-SRV-WEB.md                       |   5 +-
+ docs/install_local.md                         |   4 +-
+ install.sh                                    |  15 ++-
+ scripts/open-chromium-webbluetooth.sh         |  69 ++++++++++
+ 17 files changed, 399 insertions(+), 40 deletions(-)
+ create mode 100644 apps/web/src/core/browser/webBluetoothSupport.test.ts
+ create mode 100644 apps/web/src/core/browser/webBluetoothSupport.ts
+ create mode 100755 scripts/open-chromium-webbluetooth.sh
+
+diff --git a/apps/web/infra/default.conf b/apps/web/infra/default.conf
+index 4b3ba51..c73ccb5 100644
+--- a/apps/web/infra/default.conf
++++ b/apps/web/infra/default.conf
+@@ -17,9 +17,11 @@ server {
+   location = /index.html {
+     etag on;
+     add_header Cache-Control "no-cache";
++    add_header Permissions-Policy "bluetooth=(self), serial=(self), usb=(self), hid=(self)" always;
+   }
+ 
+   location / {
++    add_header Permissions-Policy "bluetooth=(self), serial=(self), usb=(self), hid=(self)" always;
+     try_files $uri $uri/ /index.html;
+   }
+ 
+diff --git a/apps/web/public/i18n/locales/en/dialog.json b/apps/web/public/i18n/locales/en/dialog.json
+index 5d8e36b..b05ccd3 100644
+--- a/apps/web/public/i18n/locales/en/dialog.json
++++ b/apps/web/public/i18n/locales/en/dialog.json
+@@ -34,6 +34,8 @@
+     "description": "Choose a connection type and fill in the details",
+     "validation": {
+       "requiresWebBluetooth": "This connection type requires <0>Web Bluetooth</0>. Please use a supported browser, like Chrome or Edge.",
++      "requiresWebBluetoothUnsupportedBrowser": "This browser does not expose <0>Web Bluetooth</0> (Firefox, Safari). Use Google Chrome or Microsoft Edge, or connect over USB (Serial tab).",
++      "requiresWebBluetoothLinux": "On Linux, Chrome hides <0>Web Bluetooth</0> until experimental web platform features are enabled. Open chrome://flags/#enable-experimental-web-platform-features, set it to Enabled, then relaunch Chrome. The GerMaCrise launcher starts Chrome with this flag. Alternative: USB via the Serial tab.",
+       "requiresWebSerial": "This connection type requires <0>Web Serial</0>. Please use a supported browser, like Chrome or Edge.",
+       "requiresSecureContext": "This application requires a <0>secure context</0>. Please connect using HTTPS or localhost.",
+       "additionallyRequiresSecureContext": "Additionally, it requires a <0>secure context</0>. Please connect using HTTPS or localhost."
+@@ -45,7 +47,7 @@
+       },
+       "notSupported": {
+         "title": "Web Bluetooth not supported",
+-        "description": "Your browser or device does not support Web Bluetooth"
++        "description": "Your browser or device does not support Web Bluetooth. On Linux, enable chrome://flags/#enable-experimental-web-platform-features in Chrome, or use USB (Serial)."
+       },
+       "short": "BT: {{deviceName}}",
+       "long": "Bluetooth Device",
+@@ -53,7 +55,8 @@
+       "selectDevice": "Select device",
+       "selected": "Bluetooth device selected",
+       "notSelected": "No device selected",
+-      "helperText": "Uses the Meshtastic Bluetooth service for discovery."
++      "helperText": "Uses the Meshtastic Bluetooth service for discovery.",
++      "helperTextLinux": "Linux: Chrome hides Web Bluetooth until chrome://flags/#enable-experimental-web-platform-features is Enabled. Relaunch via the GerMaCrise shortcut, or use USB (Serial)."
+     },
+     "serialConnection": {
+       "namePlaceholder": "My Serial Node",
+diff --git a/apps/web/public/i18n/locales/fr-FR/dialog.json b/apps/web/public/i18n/locales/fr-FR/dialog.json
+index 35f5748..d13875e 100644
+--- a/apps/web/public/i18n/locales/fr-FR/dialog.json
++++ b/apps/web/public/i18n/locales/fr-FR/dialog.json
+@@ -33,7 +33,9 @@
+     "title": "Add connection",
+     "description": "Choose a connection type and fill in the details",
+     "validation": {
+-      "requiresWebBluetooth": "Ce type de connexion nécessite <0>Web Bluetooth</0>. Veuillez utiliser un navigateur compatible, comme Chrome ou Edge.<0>",
++      "requiresWebBluetooth": "Ce type de connexion nécessite <0>Web Bluetooth</0>. Veuillez utiliser un navigateur compatible, comme Chrome ou Edge.",
++      "requiresWebBluetoothUnsupportedBrowser": "Ce navigateur n'expose pas <0>Web Bluetooth</0> (Firefox, Safari). Utilisez Google Chrome ou Microsoft Edge, ou connectez le nœud en USB (onglet Serial).",
++      "requiresWebBluetoothLinux": "Sous Linux, Chrome masque <0>Web Bluetooth</0> tant que les fonctionnalités expérimentales ne sont pas activées. Ouvrez chrome://flags/#enable-experimental-web-platform-features, passez à Enabled, puis relancez Chrome. Le raccourci GerMaCrise lance Chrome avec cette option. Alternative : USB via l'onglet Serial.",
+       "requiresWebSerial": "Ce type de connexion nécessite <0>Web Serial</0>. Veuillez utiliser un navigateur compatible, comme Chrome ou Edge.",
+       "requiresSecureContext": "Cette application nécessite un <0>contexte sécurisé</0>. Veuillez vous connecter via HTTPS ou localhost.",
+       "additionallyRequiresSecureContext": "Elle nécessite également un <0>contexte sécurisé</0>. Veuillez vous connecter via HTTPS ou localhost."
+@@ -44,8 +46,8 @@
+         "title": "Web Bluetooth supported"
+       },
+       "notSupported": {
+-        "title": "Web Bluetooth not supported",
+-        "description": "Your browser or device does not support Web Bluetooth"
++        "title": "Web Bluetooth non pris en charge",
++        "description": "Votre navigateur n'expose pas Web Bluetooth. Sous Linux, activez chrome://flags/#enable-experimental-web-platform-features dans Chrome, ou utilisez l'USB (Serial)."
+       },
+       "short": "BT: {{deviceName}}",
+       "long": "Bluetooth Device",
+@@ -53,7 +55,8 @@
+       "selectDevice": "Select device",
+       "selected": "Bluetooth device selected",
+       "notSelected": "No device selected",
+-      "helperText": "Uses the Meshtastic Bluetooth service for discovery."
++      "helperText": "Uses the Meshtastic Bluetooth service for discovery.",
++      "helperTextLinux": "Linux : Chrome masque Web Bluetooth tant que chrome://flags/#enable-experimental-web-platform-features n'est pas à Enabled. Relancez via le raccourci GerMaCrise, ou utilisez l'USB (Serial)."
+     },
+     "serialConnection": {
+       "namePlaceholder": "My Serial Node",
+diff --git a/apps/web/src/components/Dialog/AddConnectionDialog/AddConnectionDialog.tsx b/apps/web/src/components/Dialog/AddConnectionDialog/AddConnectionDialog.tsx
+index f8c21a6..ab18b5d 100644
+--- a/apps/web/src/components/Dialog/AddConnectionDialog/AddConnectionDialog.tsx
++++ b/apps/web/src/components/Dialog/AddConnectionDialog/AddConnectionDialog.tsx
+@@ -15,6 +15,12 @@ import {
+   TabsTrigger,
+ } from "@components/UI/Tabs.tsx";
+ import { Link } from "@components/UI/Typography/Link.tsx";
++import {
++  getWebBluetoothBlockReason,
++  hasWebBluetoothApi,
++  webBluetoothI18nKey,
++} from "@core/browser/webBluetoothSupport.ts";
++import type { WebBluetoothBlockReason } from "@core/browser/webBluetoothSupport.ts";
+ import {
+   type BrowserFeature,
+   useBrowserFeatureDetection,
+@@ -73,6 +79,7 @@ type DialogAction =
+ interface FeatureErrorProps {
+   missingFeatures: BrowserFeature[];
+   tabId: "bluetooth" | "serial";
++  bluetoothReason?: WebBluetoothBlockReason;
+ }
+ 
+ type Pane = {
+@@ -98,7 +105,11 @@ const featureErrors: Record<BrowserFeature, { href: string; i18nKey: string }> =
+     },
+   };
+ 
+-const FeatureErrorMessage = ({ missingFeatures, tabId }: FeatureErrorProps) => {
++const FeatureErrorMessage = ({
++  missingFeatures,
++  tabId,
++  bluetoothReason = "api-missing",
++}: FeatureErrorProps) => {
+   if (missingFeatures.length === 0) {
+     return null;
+   }
+@@ -119,6 +130,11 @@ const FeatureErrorMessage = ({ missingFeatures, tabId }: FeatureErrorProps) => {
+     return null;
+   }
+ 
++  const bluetoothKey =
++    needsFeature === "Web Bluetooth"
++      ? webBluetoothI18nKey(bluetoothReason)
++      : undefined;
++
+   return (
+     <div className="flex flex-col items-start gap-2 bg-red-500 p-4 rounded-md text-sm mt-4">
+       <div className="flex items-center gap-2 w-full">
+@@ -127,7 +143,7 @@ const FeatureErrorMessage = ({ missingFeatures, tabId }: FeatureErrorProps) => {
+           <div className="text-sm text-white">
+             {needsFeature && (
+               <Trans
+-                i18nKey={featureErrors[needsFeature].i18nKey}
++                i18nKey={bluetoothKey ?? featureErrors[needsFeature].i18nKey}
+                 components={[
+                   <Link
+                     key="0"
+@@ -271,10 +287,17 @@ export default function AddConnectionDialog({
+   const { unsupported } = useBrowserFeatureDetection();
+   const { t } = useTranslation();
+ 
+-  const bluetoothSupported =
+-    typeof navigator !== "undefined" && "bluetooth" in navigator;
++  const bluetoothSupported = hasWebBluetoothApi(
++    typeof navigator === "undefined" ? undefined : navigator,
++  );
++  const bluetoothReason = getWebBluetoothBlockReason(
++    typeof navigator === "undefined" ? undefined : navigator,
++    globalThis.isSecureContext === true,
++  );
+   const serialSupported =
+-    typeof navigator !== "undefined" && "serial" in navigator;
++    typeof navigator !== "undefined" &&
++    "serial" in navigator &&
++    !!(navigator as Navigator & { serial?: unknown }).serial;
+   const isURLHTTPS = isHTTPS;
+ 
+   const reset = useCallback(() => {
+@@ -524,11 +547,16 @@ export default function AddConnectionDialog({
+                   ? state.btSelected.name || state.btSelected.id
+                   : t("addConnection.bluetoothConnection.notSelected")
+               }
+-              helper={t("addConnection.bluetoothConnection.helperText")}
++              helper={t(
++                bluetoothReason === "linux-experimental-flag"
++                  ? "addConnection.bluetoothConnection.helperTextLinux"
++                  : "addConnection.bluetoothConnection.helperText",
++              )}
+             />
+             <FeatureErrorMessage
+               missingFeatures={unsupported}
+               tabId="bluetooth"
++              bluetoothReason={bluetoothReason}
+             />
+           </>
+         ),
+@@ -588,6 +616,7 @@ export default function AddConnectionDialog({
+     [
+       state,
+       bluetoothSupported,
++      bluetoothReason,
+       serialSupported,
+       isURLHTTPS,
+       handlePickBluetooth,
+diff --git a/apps/web/src/core/browser/webBluetoothSupport.test.ts b/apps/web/src/core/browser/webBluetoothSupport.test.ts
+new file mode 100644
+index 0000000..46abbfd
+--- /dev/null
++++ b/apps/web/src/core/browser/webBluetoothSupport.test.ts
+@@ -0,0 +1,122 @@
++import { describe, expect, it } from "vitest";
++import {
++  getWebBluetoothBlockReason,
++  hasWebBluetoothApi,
++  webBluetoothI18nKey,
++} from "./webBluetoothSupport.ts";
++
++describe("hasWebBluetoothApi", () => {
++  it("is false when navigator is missing", () => {
++    expect(hasWebBluetoothApi(undefined)).toBe(false);
++  });
++
++  it("is false when bluetooth is absent", () => {
++    expect(hasWebBluetoothApi({ userAgent: "Mozilla/5.0" })).toBe(false);
++  });
++
++  it("is false when bluetooth is null", () => {
++    expect(hasWebBluetoothApi({ bluetooth: null, userAgent: "x" })).toBe(false);
++  });
++
++  it("is true when bluetooth is present", () => {
++    expect(hasWebBluetoothApi({ bluetooth: {}, userAgent: "x" })).toBe(true);
++  });
++});
++
++describe("getWebBluetoothBlockReason", () => {
++  it("returns none when the API is present", () => {
++    expect(
++      getWebBluetoothBlockReason(
++        {
++          bluetooth: {},
++          userAgent: "Mozilla/5.0 (X11; Linux x86_64) Chrome/120.0.0.0",
++        },
++        true,
++      ),
++    ).toBe("none");
++  });
++
++  it("returns insecure-context before browser-specific reasons", () => {
++    expect(
++      getWebBluetoothBlockReason(
++        {
++          userAgent:
++            "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0",
++        },
++        false,
++      ),
++    ).toBe("insecure-context");
++  });
++
++  it("detects Firefox even on Linux", () => {
++    expect(
++      getWebBluetoothBlockReason(
++        {
++          userAgent:
++            "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0",
++        },
++        true,
++      ),
++    ).toBe("unsupported-browser");
++  });
++
++  it("detects Safari", () => {
++    expect(
++      getWebBluetoothBlockReason(
++        {
++          userAgent:
++            "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
++        },
++        true,
++      ),
++    ).toBe("unsupported-browser");
++  });
++
++  it("detects Chrome on Linux without the experimental flag", () => {
++    expect(
++      getWebBluetoothBlockReason(
++        {
++          userAgent:
++            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
++        },
++        true,
++      ),
++    ).toBe("linux-experimental-flag");
++  });
++
++  it("does not treat Android Chrome as Linux desktop", () => {
++    expect(
++      getWebBluetoothBlockReason(
++        {
++          userAgent:
++            "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
++        },
++        true,
++      ),
++    ).toBe("api-missing");
++  });
++
++  it("detects Edge on Linux the same way as Chrome", () => {
++    expect(
++      getWebBluetoothBlockReason(
++        {
++          userAgent:
++            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0",
++        },
++        true,
++      ),
++    ).toBe("linux-experimental-flag");
++  });
++});
++
++describe("webBluetoothI18nKey", () => {
++  it("maps linux and unsupported browsers to dedicated copy", () => {
++    expect(webBluetoothI18nKey("linux-experimental-flag")).toContain("Linux");
++    expect(webBluetoothI18nKey("unsupported-browser")).toContain(
++      "UnsupportedBrowser",
++    );
++    expect(webBluetoothI18nKey("api-missing")).toBe(
++      "addConnection.validation.requiresWebBluetooth",
++    );
++  });
++});
+diff --git a/apps/web/src/core/browser/webBluetoothSupport.ts b/apps/web/src/core/browser/webBluetoothSupport.ts
+new file mode 100644
+index 0000000..6036b12
+--- /dev/null
++++ b/apps/web/src/core/browser/webBluetoothSupport.ts
+@@ -0,0 +1,75 @@
++/**
++ * Web Bluetooth availability.
++ *
++ * Chrome documents that Linux (and old Windows) hide `navigator.bluetooth`
++ * until `chrome://flags/#enable-experimental-web-platform-features` is on.
++ * Firefox and Safari never expose the API. A non-secure origin also hides it.
++ */
++
++export type WebBluetoothBlockReason =
++  | "none"
++  | "insecure-context"
++  | "unsupported-browser"
++  | "linux-experimental-flag"
++  | "api-missing";
++
++export interface NavigatorBluetoothProbe {
++  bluetooth?: unknown;
++  userAgent?: string;
++}
++
++export function hasWebBluetoothApi(
++  nav: NavigatorBluetoothProbe | undefined,
++): boolean {
++  if (!nav) {
++    return false;
++  }
++  return "bluetooth" in nav && !!nav.bluetooth;
++}
++
++function isChromiumUa(ua: string): boolean {
++  return /Chrome\//i.test(ua) || /Chromium\//i.test(ua) || /Edg\//i.test(ua);
++}
++
++function isFirefoxUa(ua: string): boolean {
++  return /Firefox\//i.test(ua) || /Fennec\//i.test(ua);
++}
++
++function isSafariUa(ua: string): boolean {
++  return /Safari\//i.test(ua) && !isChromiumUa(ua) && !/Android/i.test(ua);
++}
++
++function isDesktopLinuxUa(ua: string): boolean {
++  return /Linux/i.test(ua) && !/Android/i.test(ua);
++}
++
++export function getWebBluetoothBlockReason(
++  nav: NavigatorBluetoothProbe | undefined,
++  isSecureContext: boolean,
++): WebBluetoothBlockReason {
++  if (hasWebBluetoothApi(nav)) {
++    return "none";
++  }
++  if (!isSecureContext) {
++    return "insecure-context";
++  }
++  const ua = nav?.userAgent ?? "";
++  if (isFirefoxUa(ua) || isSafariUa(ua)) {
++    return "unsupported-browser";
++  }
++  if (isDesktopLinuxUa(ua) && isChromiumUa(ua)) {
++    return "linux-experimental-flag";
++  }
++  return "api-missing";
++}
++
++export function webBluetoothI18nKey(reason: WebBluetoothBlockReason): string {
++  switch (reason) {
++    case "unsupported-browser":
++      return "addConnection.validation.requiresWebBluetoothUnsupportedBrowser";
++    case "linux-experimental-flag":
++      return "addConnection.validation.requiresWebBluetoothLinux";
++    default:
++      return "addConnection.validation.requiresWebBluetooth";
++  }
++}
+diff --git a/apps/web/src/core/connections/transports.ts b/apps/web/src/core/connections/transports.ts
+index 2e03ead..aa2cfe6 100644
+--- a/apps/web/src/core/connections/transports.ts
++++ b/apps/web/src/core/connections/transports.ts
+@@ -86,7 +86,7 @@ async function openBluetooth(
+   },
+   opts: OpenTransportOptions,
+ ): Promise<OpenTransportResult> {
+-  if (!("bluetooth" in navigator)) {
++  if (!("bluetooth" in navigator) || !navigator.bluetooth) {
+     throw new Error("Web Bluetooth not supported");
+   }
+ 
+diff --git a/apps/web/src/core/hooks/useBrowserFeatureDetection.ts b/apps/web/src/core/hooks/useBrowserFeatureDetection.ts
+index 5ac1127..867dd32 100644
+--- a/apps/web/src/core/hooks/useBrowserFeatureDetection.ts
++++ b/apps/web/src/core/hooks/useBrowserFeatureDetection.ts
+@@ -1,3 +1,4 @@
++import { hasWebBluetoothApi } from "@core/browser/webBluetoothSupport.ts";
+ import { useMemo } from "react";
+ 
+ export type BrowserFeature = "Web Bluetooth" | "Web Serial" | "Secure Context";
+@@ -7,11 +8,22 @@ interface BrowserSupport {
+   unsupported: BrowserFeature[];
+ }
+ 
++function hasWebSerialApi(): boolean {
++  if (typeof navigator === "undefined") {
++    return false;
++  }
++  return (
++    "serial" in navigator &&
++    !!(navigator as Navigator & { serial?: unknown }).serial
++  );
++}
++
+ export function useBrowserFeatureDetection(): BrowserSupport {
+   const support = useMemo(() => {
++    const nav = typeof navigator === "undefined" ? undefined : navigator;
+     const features: [BrowserFeature, boolean][] = [
+-      ["Web Bluetooth", !!navigator.bluetooth],
+-      ["Web Serial", !!navigator.serial],
++      ["Web Bluetooth", hasWebBluetoothApi(nav)],
++      ["Web Serial", hasWebSerialApi()],
+       // Prefer the browser flag — covers localhost, 127.0.0.1, ::1, and https.
+       ["Secure Context", globalThis.isSecureContext === true],
+     ];
+diff --git a/apps/web/vercel.json b/apps/web/vercel.json
+index 2ad0966..08712b2 100644
+--- a/apps/web/vercel.json
++++ b/apps/web/vercel.json
+@@ -18,6 +18,10 @@
+           "key": "Cross-Origin-Embedder-Policy",
+           "value": "credentialless"
+         },
++        {
++          "key": "Permissions-Policy",
++          "value": "bluetooth=(self), serial=(self), usb=(self), hid=(self)"
++        },
+         {
+           "key": "X-Content-Type-Options",
+           "value": "nosniff"
+diff --git a/apps/web/vite.config.ts b/apps/web/vite.config.ts
+index 08d2dd1..53eeb7a 100644
+--- a/apps/web/vite.config.ts
++++ b/apps/web/vite.config.ts
+@@ -32,6 +32,19 @@ try {
+ const CONTENT_SECURITY_POLICY =
+   "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdn-cookieyes.com; style-src 'self' 'unsafe-inline' data: https://rsms.me https://cdn.jsdelivr.net; img-src 'self' data:; font-src 'self' data: https://rsms.me https://cdn.jsdelivr.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self';";
+ 
++const DEVICE_PERMISSIONS_POLICY =
++  "bluetooth=(self), serial=(self), usb=(self), hid=(self)";
++
++const SECURITY_HEADERS: Record<string, string> = {
++  "Content-Security-Policy": CONTENT_SECURITY_POLICY,
++  "Permissions-Policy": DEVICE_PERMISSIONS_POLICY,
++  "Cross-Origin-Opener-Policy": "same-origin",
++  "Cross-Origin-Embedder-Policy": "credentialless",
++  "X-Content-Type-Options": "nosniff",
++  "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
++  "Referrer-Policy": "strict-origin-when-cross-origin",
++};
++
+ export default defineConfig(({ mode }) => {
+   const env = loadEnv(mode, process.cwd());
+ 
+@@ -91,15 +104,12 @@ export default defineConfig(({ mode }) => {
+       // Aligné avec install.sh / install.ps1 (PC crise)
+       port: 5173,
+       strictPort: false,
+-      headers: {
+-        "Content-Security-Policy": CONTENT_SECURITY_POLICY,
+-        "Cross-Origin-Opener-Policy": "same-origin",
+-        "Cross-Origin-Embedder-Policy": "credentialless",
+-        "X-Content-Type-Options": "nosniff",
+-        "Strict-Transport-Security":
+-          "max-age=63072000; includeSubDomains; preload",
+-        "Referrer-Policy": "strict-origin-when-cross-origin",
+-      },
++      headers: SECURITY_HEADERS,
++    },
++    preview: {
++      port: 5173,
++      strictPort: false,
++      headers: SECURITY_HEADERS,
+     },
+   };
+ });
+diff --git a/creer-icone.sh b/creer-icone.sh
+index 6a9ae87..8867acf 100644
+--- a/creer-icone.sh
++++ b/creer-icone.sh
+@@ -65,13 +65,16 @@ echo ""
+ echo "========================================"
+ echo "  GerMaCrise - serveur local"
+ echo "========================================"
+-echo "  Ouvrez Chrome / Chromium :"
++echo "  Ouvrez Google Chrome (pas Firefox) :"
+ echo "    http://localhost:${PORT}"
++echo "  Bluetooth Linux : Chrome avec flags Web Bluetooth."
+ echo "  Laissez cette fenetre ouverte."
+ echo "  Ctrl+C pour arreter."
+ echo "========================================"
+ echo ""
+-if command -v xdg-open >/dev/null 2>&1; then
++if [[ -f "${INSTALL_DIR}/scripts/open-chromium-webbluetooth.sh" ]]; then
++  (sleep 3 && bash "${INSTALL_DIR}/scripts/open-chromium-webbluetooth.sh" "http://localhost:${PORT}") &
++elif command -v xdg-open >/dev/null 2>&1; then
+   (sleep 3 && xdg-open "http://localhost:${PORT}" >/dev/null 2>&1) &
+ fi
+ if command -v pnpm >/dev/null 2>&1; then
+diff --git a/docs/BIPPER-WEB.md b/docs/BIPPER-WEB.md
+index e5598c6..8f47186 100644
+--- a/docs/BIPPER-WEB.md
++++ b/docs/BIPPER-WEB.md
+@@ -180,12 +180,13 @@ pnpm --filter meshtastic-web build
+ 
+ La connexion USB passe par l’API **Web Serial** (`navigator.serial`). Sans elle, le client affiche *Web Serial not supported* et le handshake ne démarre pas.
+ 
+-| Navigateur | USB (Web Serial) | Notes |
+-|:-----------|:-----------------|:------|
+-| **Chrome** / **Edge** (Chromium) | ✅ recommandé | Support stable depuis longtemps — **cible PC crise** |
+-| **Firefox** ≥ **151** | ✅ possible | API ajoutée en 151 ; permissions un peu différentes de Chrome. En cas de doute, utiliser Chrome/Edge |
+-| Firefox < 151 | ❌ | Pas d’API série |
+-| Safari | ❌ | Pas de Web Serial |
++| Navigateur | USB (Web Serial) | BLE (Web Bluetooth) | Notes |
++|:-----------|:-----------------|:--------------------|:------|
++| **Chrome** / **Edge** (Chromium) | ✅ recommandé | ✅ **sauf Linux** sans flag | Cible PC crise |
++| **Chrome / Edge sous Linux** | ✅ | ⚠️ flag expérimental | Voir § BLE Linux ci-dessous |
++| **Firefox** ≥ **151** | ✅ possible | ❌ jamais | USB OK ; BLE impossible. En cas de doute, Chrome/Edge |
++| Firefox < 151 | ❌ | ❌ | Pas d’API série |
++| Safari | ❌ | ❌ | Pas de Web Serial / Web Bluetooth |
+ 
+ **Pièges USB / ESP32 (CH340, ThinkNode M2, XIAO…)** :
+ 
+@@ -194,7 +195,20 @@ La connexion USB passe par l’API **Web Serial** (`navigator.serial`). Sans ell
+ - Symptôme « Connexion échouée / Chargement… / Noeuds (0) » : handshake incomplet — débrancher/rebrancer, fermer les autres apps série, reconnecter sous Chrome ou Edge sur `http://localhost:5173` (pas une IP LAN).
+ - Après config OK : `set_time_only` force l’horloge radio sur l’heure du PC (retries 0 / 2 / 8 s). Firmware Gaulix applique avec `forceUpdate` (ignore le throttle NTP/GPS).
+ 
+-Web Bluetooth (BLE) : Chromium surtout ; Firefox/Safari limités ou absents selon version.
++Web Bluetooth (BLE) : Chromium surtout ; **Firefox et Safari ne l’exposent jamais**.
++
++### BLE sous Linux (*Web Bluetooth not supported*)
++
++Sous Linux, **Chrome masque `navigator.bluetooth`** tant que les fonctionnalités expérimentales ne sont pas activées. Ce n’est pas un bug GerMaCrise : c’est le comportement documenté de Chrome ([Web Bluetooth](https://developer.chrome.com/docs/capabilities/bluetooth)).
++
++Le lanceur (`demarrer.sh` / icône Bureau) ouvre **Google Chrome ou Edge** avec `--enable-experimental-web-platform-features` (pas le navigateur par défaut, souvent Firefox).
++
++À la main :
++
++1. Installer **Google Chrome** (paquet `.deb`, pas le Chromium *snap* Ubuntu — BlueZ y est souvent bloqué).
++2. Ouvrir `chrome://flags/#enable-experimental-web-platform-features` → **Enabled** → relancer Chrome.
++3. Ouvrir **http://localhost:5173** (pas `http://192.168.x.x`).
++4. Sinon : onglet **Serial** (USB) — fonctionne sans ce flag, y compris Firefox ≥ 151.
+ 
+ **Pièges BLE (ThinkNode M1 / L1 / pagers nRF)** :
+ 
+diff --git a/docs/INSTALL-DOCKER.md b/docs/INSTALL-DOCKER.md
+index 26b27f7..94e4378 100644
+--- a/docs/INSTALL-DOCKER.md
++++ b/docs/INSTALL-DOCKER.md
+@@ -195,7 +195,8 @@ docker compose up -d --build
+ | --- | --- |
+ | `ADD failed: … apps/web/dist` | Lancer le build **avant** `docker build`, et utiliser le contexte à la **racine** du monorepo |
+ | Page blanche / 404 sur refresh | Config Nginx SPA déjà fournie (`try_files … /index.html`) ; ne pas remplacer `default.conf` sans équivalent |
+-| USB / Bluetooth indisponible | Passer en HTTPS (ou rester sur `localhost`) ; vérifier Chrome/Edge (Web Serial) |
++| USB / Bluetooth indisponible | Passer en HTTPS (ou rester sur `localhost`) ; vérifier Chrome/Edge (Web Serial). Sous Linux, Web Bluetooth exige le flag expérimental — voir [BIPPER-WEB.md](./BIPPER-WEB.md) § BLE Linux |
++| *Web Bluetooth not supported* | Firefox/Safari : impossible. Chrome Linux : activer `chrome://flags/#enable-experimental-web-platform-features` ou USB |
+ | *Web Serial not supported* | Navigateur incompatible — Chrome ou Edge |
+ | Port déjà utilisé | Changer le mapping : `-p 3000:8080` |
+ 
+diff --git a/docs/INSTALL-SRV-WEB.md b/docs/INSTALL-SRV-WEB.md
+index 68c5273..73737d6 100644
+--- a/docs/INSTALL-SRV-WEB.md
++++ b/docs/INSTALL-SRV-WEB.md
+@@ -133,10 +133,12 @@ server {
+ 
+   location = /index.html {
+     add_header Cache-Control "no-cache";
++    add_header Permissions-Policy "bluetooth=(self), serial=(self), usb=(self), hid=(self)" always;
+   }
+ 
+   # SPA : toutes les routes → index.html
+   location / {
++    add_header Permissions-Policy "bluetooth=(self), serial=(self), usb=(self), hid=(self)" always;
+     try_files $uri $uri/ /index.html;
+   }
+ 
+@@ -286,7 +288,8 @@ dans `/var/www/…/bipper/`. Sans cela, les assets et le routeur casseront.
+ | 404 en rechargeant `/settings/bipper` | Fallback SPA manquant (`try_files` / `RewriteRule`) |
+ | Page blanche | Mauvais `DocumentRoot`, ou build incomplet |
+ | i18n / textes manquants | Dossier `i18n/` non recopié depuis `dist/` |
+-| USB / BLE gris | Site en HTTP hors localhost |
++| USB / BLE gris | Site en HTTP hors localhost ; sous Linux, Web Bluetooth exige le flag Chrome expérimental — voir [BIPPER-WEB.md](./BIPPER-WEB.md) § BLE Linux |
++| *Web Bluetooth not supported* | Firefox/Safari : impossible. Chrome Linux : `chrome://flags/#enable-experimental-web-platform-features` → Enabled, ou USB |
+ | *Web Serial not supported* | Navigateur sans API (Firefox < 151, Safari) — utiliser **Chrome** ou **Edge** |
+ | Connexion USB qui tourne puis échoue | Autre app sur le COM, ou reboot ESP32 — un seul client série ; attendre ~5–10 s après Connecter |
+ | Ancienne UI après update | Cache navigateur / CDN — `index.html` en `no-cache` |
+diff --git a/docs/install_local.md b/docs/install_local.md
+index fa1dd97..d7f7852 100644
+--- a/docs/install_local.md
++++ b/docs/install_local.md
+@@ -11,7 +11,9 @@ wget -O install.sh https://raw.githubusercontent.com/F4EED/client_web_MT_bipper/
+ bash install.sh
+ ```
+ 
+-Puis **Chrome / Chromium** → **http://localhost:5173**
++Puis **Google Chrome** → **http://localhost:5173** (pas Firefox : pas de Web Bluetooth).
++
++Sous Linux, le lanceur ouvre Chrome avec Web Bluetooth. Sinon : `chrome://flags/#enable-experimental-web-platform-features` → Enabled, relancer Chrome. USB (onglet Serial) reste l’alternative.
+ 
+ Relancer : icône **GerMaCrise** sur le Bureau (ou `~/demarrer-GerMaCrise.sh`).
+ 
+diff --git a/install.sh b/install.sh
+index b192fd8..3f31ef7 100644
+--- a/install.sh
++++ b/install.sh
+@@ -89,13 +89,15 @@ echo ""
+ echo "========================================"
+ echo "  GerMaCrise — serveur local"
+ echo "========================================"
+-echo "  Ouvrez Chrome / Chromium :"
++echo "  Ouvrez Chrome / Chromium (pas Firefox) :"
+ echo "    http://localhost:${PORT}"
+ echo "  Laissez cette fenêtre ouverte."
+ echo "  Ctrl+C pour arrêter."
+ echo "========================================"
+ echo ""
+-if command -v xdg-open >/dev/null 2>&1; then
++if [[ -f "${INSTALL_DIR}/scripts/open-chromium-webbluetooth.sh" ]]; then
++  (sleep 3 && bash "${INSTALL_DIR}/scripts/open-chromium-webbluetooth.sh" "http://localhost:${PORT}") &
++elif command -v xdg-open >/dev/null 2>&1; then
+   (sleep 3 && xdg-open "http://localhost:${PORT}" >/dev/null 2>&1) &
+ fi
+ exec pnpm --filter meshtastic-web exec vite -- --host 0.0.0.0 --port ${PORT}
+@@ -115,8 +117,11 @@ echo ""
+ echo "========================================"
+ echo "  C'est prêt."
+ echo ""
+-echo "  → Ouvrez Chrome / Chromium :"
++echo "  → Ouvrez Google Chrome (pas Firefox) :"
+ echo "       http://localhost:${PORT}"
++echo "  → Bluetooth Linux : le lanceur ouvre Chrome avec Web Bluetooth."
++echo "       Sinon : chrome://flags/#enable-experimental-web-platform-features"
++echo "       → Enabled, puis relancer Chrome. Ou utilisez l'USB (Serial)."
+ echo ""
+ echo "  → Relancer plus tard :"
+ echo "       • Icône « GerMaCrise » sur le Bureau"
+@@ -135,7 +140,9 @@ echo ""
+ echo "Démarrage… (fenêtre à laisser ouverte)"
+ echo ""
+ 
+-if have xdg-open; then
++if [[ -f "${INSTALL_DIR}/scripts/open-chromium-webbluetooth.sh" ]]; then
++  (sleep 4 && bash "${INSTALL_DIR}/scripts/open-chromium-webbluetooth.sh" "http://localhost:${PORT}") &
++elif have xdg-open; then
+   (sleep 4 && xdg-open "http://localhost:${PORT}" >/dev/null 2>&1) &
+ fi
+ 
+diff --git a/scripts/open-chromium-webbluetooth.sh b/scripts/open-chromium-webbluetooth.sh
+new file mode 100755
+index 0000000..2408159
+--- /dev/null
++++ b/scripts/open-chromium-webbluetooth.sh
+@@ -0,0 +1,69 @@
++#!/usr/bin/env bash
++# Ouvre GerMaCrise dans un navigateur Chromium avec Web Bluetooth.
++#
++# Sous Linux, Chrome masque navigator.bluetooth tant que les fonctionnalités
++# expérimentales ne sont pas activées :
++#   chrome://flags/#enable-experimental-web-platform-features
++# Voir https://developer.chrome.com/docs/capabilities/bluetooth
++#
++# Usage : bash scripts/open-chromium-webbluetooth.sh [URL]
++set -euo pipefail
++
++URL="${1:-http://localhost:5173}"
++
++FLAGS=(
++  --enable-experimental-web-platform-features
++  --enable-features=WebBluetooth
++)
++
++is_snap_wrapper() {
++  local bin_path
++  bin_path="$(command -v "$1" 2>/dev/null || true)"
++  [[ -n "${bin_path}" ]] || return 1
++  [[ "${bin_path}" == /snap/* ]] && return 0
++  if [[ -L "${bin_path}" ]]; then
++    local target
++    target="$(readlink -f "${bin_path}" 2>/dev/null || true)"
++    [[ "${target}" == /snap/* ]] && return 0
++  fi
++  return 1
++}
++
++try_open() {
++  local bin="$1"
++  command -v "${bin}" >/dev/null 2>&1 || return 1
++  if is_snap_wrapper "${bin}"; then
++    return 1
++  fi
++  nohup "${bin}" "${FLAGS[@]}" "${URL}" >/dev/null 2>&1 &
++  echo "Navigateur : ${bin} (Web Bluetooth activé) → ${URL}"
++  return 0
++}
++
++# Préférer le .deb Google Chrome / Edge : le Chromium snap bloque souvent BlueZ.
++if try_open google-chrome-stable; then exit 0; fi
++if try_open google-chrome; then exit 0; fi
++if try_open microsoft-edge-stable; then exit 0; fi
++if try_open microsoft-edge; then exit 0; fi
++if try_open chromium-browser; then exit 0; fi
++if try_open chromium; then exit 0; fi
++
++# Snap Chromium en dernier recours (API parfois présente, BlueZ souvent bloqué)
++for snap_bin in chromium chromium-browser google-chrome; do
++  if command -v "${snap_bin}" >/dev/null 2>&1; then
++    nohup "${snap_bin}" "${FLAGS[@]}" "${URL}" >/dev/null 2>&1 &
++    echo "Navigateur : ${snap_bin} (snap — BlueZ peut rester bloqué) → ${URL}"
++    exit 0
++  fi
++done
++
++# Firefox / navigateur par défaut : pas de Web Bluetooth
++if command -v xdg-open >/dev/null 2>&1; then
++  echo "Aucun Chrome/Edge/Chromium trouvé. xdg-open (souvent Firefox) : pas de Web Bluetooth."
++  echo "Installez Google Chrome, ou utilisez l'onglet Serial (USB)."
++  xdg-open "${URL}" >/dev/null 2>&1 &
++  exit 0
++fi
++
++echo "Impossible d'ouvrir un navigateur. Allez sur ${URL} avec Google Chrome."
++exit 1
+-- 
+2.43.0
+
