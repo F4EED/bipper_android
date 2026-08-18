@@ -140,7 +140,7 @@ Détection HW pager : `SEEED_WIO_TRACKER_L1` / `_EINK` / `THINKNODE_M1` / `THINK
 Usine PC crise (`GAULIX_PC_NODE`) : nom long **Gaulix PC Crise**, nom court **🔴**, rôle **CLIENT**, rebroadcast **LOCAL_ONLY**, EU868 / canaux Gaulix.  
 Flash M2 PC crise : `pio run -e thinknode_m2-gaulix -t upload --upload-port COMx` (CH340).
 
-> **PC crise via le client web** (pas cette app) : USB = Web Serial → **Chrome / Edge** recommandés. Firefox ≥ 151 possible en USB. **BLE** : Windows = Chrome/Edge **natif** ; Linux = relancer GerMaCrise (Chromium avec Web Bluetooth) ; Firefox n’a pas le BLE navigateur. Voir web `docs/BIPPER-WEB.md`.
+> **PC crise via le client web** (pas cette app) : USB = Web Serial → **Chrome / Edge** recommandés. Firefox ≥ 151 possible en USB. **BLE** : Windows = Chrome/Edge **natif** ; Linux = `install.sh` / GerMaCrise installent Chromium s’il manque, puis ouvrent Web Bluetooth ; Firefox n’a pas le BLE navigateur. Voir web `docs/BIPPER-WEB.md`.
 >
 > **Messages multi-canaux** : si le client web affiche le même texte sur Fr_Balise / Fr_EMCOM / Fr_BlaBla alors que **cette app** (même nœud en USB/BT) est correcte → bug historique web (OPFS), pas firmware ni APK. Pas de rebuild Android pour ce correctif.
 
