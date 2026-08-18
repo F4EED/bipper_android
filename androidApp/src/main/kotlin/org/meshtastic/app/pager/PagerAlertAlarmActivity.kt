@@ -43,7 +43,6 @@ import org.meshtastic.core.repository.RadioConfigRepository
 import org.meshtastic.core.repository.usecase.SendMessageUseCase
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.bipper_incoming_ack_button
-import org.meshtastic.core.resources.bipper_incoming_ack_failed
 import org.meshtastic.core.resources.bipper_incoming_ack_sending
 import org.meshtastic.core.resources.bipper_incoming_from
 import org.meshtastic.core.resources.bipper_incoming_title
@@ -58,6 +57,7 @@ class PagerAlertAlarmActivity : AppCompatActivity() {
     private val sendMessageUseCase: SendMessageUseCase by inject()
     private val radioConfigRepository: RadioConfigRepository by inject()
     private val nodeRepository: NodeRepository by inject()
+    private val pagerAlarmer: AndroidIncomingPagerAlertAlarmer by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -183,35 +183,28 @@ class PagerAlertAlarmActivity : AppCompatActivity() {
                     isEnabled = false
                     text = getString(Res.string.bipper_incoming_ack_sending)
                     errorView.visibility = android.view.View.GONE
-                    // Stop siren on first tap (do not wait for mesh ACK).
-                    PagerAlertAlarmService.stop(applicationContext)
+                    val event =
+                        IncomingPagerAlertEvent(
+                            wireText = wire,
+                            kindWire = kind.lowercase(),
+                            alertId = alertId?.toUInt(),
+                            alertText = ackText,
+                            senderName = sender,
+                            fromNodeId = intent.getStringExtra(PagerAlertAlarmService.EXTRA_FROM).orEmpty(),
+                            channelIndex = channelIndex,
+                            contactKey = intent.getStringExtra(PagerAlertAlarmService.EXTRA_CONTACT).orEmpty(),
+                        )
+                    // Coupe sirène + efface overlay Compose (sinon page rouge sous l'Activity).
+                    pagerAlarmer.clear()
                     lifecycleScope.launch {
-                        val event =
-                            IncomingPagerAlertEvent(
-                                wireText = wire,
-                                kindWire = kind.lowercase(),
-                                alertId = alertId?.toUInt(),
-                                alertText = ackText,
-                                senderName = sender,
-                                fromNodeId = intent.getStringExtra(PagerAlertAlarmService.EXTRA_FROM).orEmpty(),
-                                channelIndex = channelIndex,
-                                contactKey = intent.getStringExtra(PagerAlertAlarmService.EXTRA_CONTACT).orEmpty(),
-                            )
-                        val ok =
-                            sendIncomingPagerAck(
-                                sendMessageUseCase = sendMessageUseCase,
-                                radioConfigRepository = radioConfigRepository,
-                                nodeRepository = nodeRepository,
-                                event = event,
-                            )
-                        if (ok) {
-                            finish()
-                        } else {
-                            errorView.text = getString(Res.string.bipper_incoming_ack_failed)
-                            errorView.visibility = android.view.View.VISIBLE
-                            isEnabled = true
-                            text = getString(Res.string.bipper_incoming_ack_button)
-                        }
+                        sendIncomingPagerAck(
+                            sendMessageUseCase = sendMessageUseCase,
+                            radioConfigRepository = radioConfigRepository,
+                            nodeRepository = nodeRepository,
+                            event = event,
+                        )
+                        // UI / overlay déjà fermés via clear() — terminer dans tous les cas.
+                        finish()
                     }
                 }
             }

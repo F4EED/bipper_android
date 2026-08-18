@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -55,7 +56,6 @@ import org.meshtastic.core.repository.RadioConfigRepository
 import org.meshtastic.core.repository.usecase.SendMessageUseCase
 import org.meshtastic.core.resources.Res
 import org.meshtastic.core.resources.bipper_incoming_ack_button
-import org.meshtastic.core.resources.bipper_incoming_ack_failed
 import org.meshtastic.core.resources.bipper_incoming_ack_sending
 import org.meshtastic.core.resources.bipper_incoming_from
 
@@ -89,7 +89,6 @@ private fun IncomingPagerAlertDialog(
     val nodeRepository: NodeRepository = koinInject()
     val scope = rememberCoroutineScope()
     var ackBusy by remember { mutableStateOf(false) }
-    var ackError by remember { mutableStateOf<String?>(null) }
     val body = event.alertText.ifBlank { event.wireText }
     val kind = event.kindWire.uppercase()
     val fromLabel =
@@ -100,7 +99,6 @@ private fun IncomingPagerAlertDialog(
         }
     val ackLabel = stringResource(Res.string.bipper_incoming_ack_button)
     val ackSendingLabel = stringResource(Res.string.bipper_incoming_ack_sending)
-    val ackFailedLabel = stringResource(Res.string.bipper_incoming_ack_failed)
 
     Dialog(
         onDismissRequest = {},
@@ -162,9 +160,9 @@ private fun IncomingPagerAlertDialog(
                     onClick = {
                         if (ackBusy) return@Button
                         ackBusy = true
-                        ackError = null
-                        // Stop siren on first tap (do not wait for mesh ACK round-trip).
+                        // Coupe sirène + ferme l'UI immédiatement (évite page rouge qui revient).
                         onSilence()
+                        onAcked()
                         scope.launch {
                             val ok =
                                 sendIncomingPagerAck(
@@ -173,11 +171,9 @@ private fun IncomingPagerAlertDialog(
                                     nodeRepository = nodeRepository,
                                     event = event,
                                 )
-                            if (ok) {
-                                onAcked()
-                            } else {
-                                ackError = ackFailedLabel
-                                ackBusy = false
+                            if (!ok) {
+                                // UI déjà fermée ; log seulement (pas de réaffichage rouge).
+                                Logger.w { "PagerAlertAlarm: ACK mesh failed after UI dismiss" }
                             }
                         }
                     },
@@ -196,10 +192,6 @@ private fun IncomingPagerAlertDialog(
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                     )
-                }
-                ackError?.let { err ->
-                    Spacer(Modifier.height(16.dp))
-                    Text(text = err, color = EyeYellow, fontSize = 16.sp, textAlign = TextAlign.Center)
                 }
             }
         }

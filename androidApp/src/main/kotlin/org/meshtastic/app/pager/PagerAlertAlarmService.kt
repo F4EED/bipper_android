@@ -14,6 +14,8 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+@file:Suppress("TooManyFunctions", "TooGenericExceptionCaught", "MagicNumber")
+
 package org.meshtastic.app.pager
 
 import android.app.Notification
@@ -26,9 +28,9 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
-import android.media.AudioFormat
 import android.media.AudioManager
-import android.media.AudioTrack
+import android.media.MediaPlayer
+import android.media.ToneGenerator
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -49,17 +51,16 @@ import org.meshtastic.core.resources.bipper_incoming_notification
 import org.meshtastic.core.resources.bipper_incoming_title
 import org.meshtastic.core.resources.getString
 import kotlin.concurrent.thread
-import kotlin.math.sin
 
 /**
- * Foreground alarm: piercing Morse **SOS SOS** + sirène américaine type SAMU
- * (wail / yelp, AudioTrack square / USAGE_ALARM, volume max, haut-parleur) +
- * vibration forte — destiné à réveiller même un sommeil profond. Jusqu’à
- * [ACTION_STOP] (ACK UI plein écran).
+ * Foreground alarm: sonnerie FR-Alerte ([raw.meshtastic_alert] en boucle) +
+ * vibration forte. Repli [ToneGenerator] si MediaPlayer échoue. Volume max /
+ * haut-parleur. Jusqu’à [ACTION_STOP] (ACK UI plein écran).
  */
 class PagerAlertAlarmService : Service() {
 
-    private var audioTrack: AudioTrack? = null
+    private var mediaPlayer: MediaPlayer? = null
+    private var toneGenerator: ToneGenerator? = null
     private var alarmThread: Thread? = null
     @Volatile private var alarmRunning = false
     private var wakeLock: PowerManager.WakeLock? = null
@@ -67,9 +68,9 @@ class PagerAlertAlarmService : Service() {
     private var previousRingVolume: Int? = null
     private var previousMusicVolume: Int? = null
     private var previousSpeakerphone: Boolean? = null
+    private var previousAudioMode: Int? = null
     private var audioFocusRequest: AudioFocusRequest? = null
     private var activeEvent: IncomingPagerAlertEvent? = null
-    private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -79,6 +80,7 @@ class PagerAlertAlarmService : Service() {
                 stopAlarmAndSelf()
                 return START_NOT_STICKY
             }
+
             ACTION_START, null -> {
                 val event = parseEvent(intent) ?: activeEvent
                 if (event == null) {
@@ -137,40 +139,18 @@ class PagerAlertAlarmService : Service() {
         boostVolumesAndSpeaker()
         requestAlarmAudioFocus()
         alarmRunning = true
+        // Sonnerie FR-Alerte (même MP3 que le canal Alert) — fiable Crosscall / Samsung.
+        val player = PagerAlertAlarmAudio.startFrAlerteMediaPlayer(this)
+        if (player != null) {
+            mediaPlayer = player
+            Logger.i { "PagerAlertAlarm: MediaPlayer FR-Alerte started" }
+            return
+        }
+        Logger.w { "PagerAlertAlarm: MediaPlayer FR-Alerte failed — ToneGenerator fallback" }
         alarmThread =
-            thread(name = "PagerAlertMorse", isDaemon = true) {
-                val track =
-                    try {
-                        buildAlarmTrack().also {
-                            audioTrack = it
-                            it.play()
-                        }
-                    } catch (e: Exception) {
-                        Logger.e(e) { "PagerAlertAlarm: AudioTrack failed" }
-                        alarmRunning = false
-                        return@thread
-                    }
-                try {
-                    // Cycle: SOS SOS (perçant) → sirène US wail/yelp (SAMU) → repeat.
-                    while (alarmRunning) {
-                        writeSos(track, FREQ_PIERCING_HZ)
-                        writeSilence(track, MORSE_WORD_GAP_MS)
-                        writeSos(track, FREQ_PIERCING_HZ)
-                        writeAmericanSiren(track)
-                    }
-                } catch (e: Exception) {
-                    if (alarmRunning) {
-                        Logger.w(e) { "PagerAlertAlarm: playback loop ended" }
-                    }
-                } finally {
-                    try {
-                        track.pause()
-                        track.flush()
-                        track.release()
-                    } catch (_: Exception) {
-                        // already released
-                    }
-                    if (audioTrack === track) audioTrack = null
+            thread(name = "PagerAlertToneFallback", isDaemon = true) {
+                PagerAlertAlarmAudio.playToneGeneratorFallback(isRunning = { alarmRunning }) { tg ->
+                    toneGenerator = tg
                 }
             }
     }
@@ -180,13 +160,19 @@ class PagerAlertAlarmService : Service() {
         alarmThread?.interrupt()
         alarmThread = null
         try {
-            audioTrack?.pause()
-            audioTrack?.flush()
-            audioTrack?.release()
+            mediaPlayer?.stop()
         } catch (_: Exception) {
             // already stopped
         }
-        audioTrack = null
+        mediaPlayer?.release()
+        mediaPlayer = null
+        try {
+            toneGenerator?.stopTone()
+            toneGenerator?.release()
+        } catch (_: Exception) {
+            // already released
+        }
+        toneGenerator = null
     }
 
     private fun boostVolumesAndSpeaker() {
@@ -196,9 +182,12 @@ class PagerAlertAlarmService : Service() {
             previousRingVolume = am.getStreamVolume(AudioManager.STREAM_RING)
             previousMusicVolume = am.getStreamVolume(AudioManager.STREAM_MUSIC)
             previousSpeakerphone = am.isSpeakerphoneOn
+            previousAudioMode = am.mode
             am.setStreamVolume(AudioManager.STREAM_ALARM, am.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0)
             am.setStreamVolume(AudioManager.STREAM_RING, am.getStreamMaxVolume(AudioManager.STREAM_RING), 0)
             am.setStreamVolume(AudioManager.STREAM_MUSIC, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC), 0)
+            // MODE_NORMAL + speaker : routage HP fiable sur Crosscall / Android 10.
+            am.mode = AudioManager.MODE_NORMAL
             @Suppress("DEPRECATION")
             am.isSpeakerphoneOn = true
         } catch (e: Exception) {
@@ -212,6 +201,7 @@ class PagerAlertAlarmService : Service() {
             previousAlarmVolume?.let { am.setStreamVolume(AudioManager.STREAM_ALARM, it, 0) }
             previousRingVolume?.let { am.setStreamVolume(AudioManager.STREAM_RING, it, 0) }
             previousMusicVolume?.let { am.setStreamVolume(AudioManager.STREAM_MUSIC, it, 0) }
+            previousAudioMode?.let { am.mode = it }
             previousSpeakerphone?.let { prev ->
                 @Suppress("DEPRECATION")
                 am.isSpeakerphoneOn = prev
@@ -223,6 +213,7 @@ class PagerAlertAlarmService : Service() {
         previousRingVolume = null
         previousMusicVolume = null
         previousSpeakerphone = null
+        previousAudioMode = null
     }
 
     private fun requestAlarmAudioFocus() {
@@ -265,141 +256,6 @@ class PagerAlertAlarmService : Service() {
         audioFocusRequest = null
     }
 
-    private fun buildAlarmTrack(): AudioTrack {
-        val attrs =
-            AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ALARM)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build()
-        val format =
-            AudioFormat.Builder()
-                .setSampleRate(SAMPLE_RATE)
-                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                .build()
-        val minBuf = AudioTrack.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
-        val bufSize = (minBuf * 2).coerceAtLeast(SAMPLE_RATE / 2)
-        return AudioTrack.Builder()
-            .setAudioAttributes(attrs)
-            .setAudioFormat(format)
-            .setBufferSizeInBytes(bufSize)
-            .setTransferMode(AudioTrack.MODE_STREAM)
-            .build()
-    }
-
-    /** Square/sine hybrid at piercing Hz — harsh enough to cut through sleep. */
-    private fun writeTone(track: AudioTrack, freqHz: Double, durationMs: Int) {
-        if (!alarmRunning || durationMs <= 0) return
-        val samples = (SAMPLE_RATE * durationMs / 1000)
-        val buf = ShortArray(samples)
-        val amp = (Short.MAX_VALUE * AMPLITUDE).toInt()
-        for (i in 0 until samples) {
-            val t = i.toDouble() / SAMPLE_RATE
-            // Square-ish: sign of sine → very piercing vs soft DTMF.
-            val wave = if (sin(2.0 * Math.PI * freqHz * t) >= 0) 1.0 else -1.0
-            buf[i] = (amp * wave).toInt().toShort()
-        }
-        var offset = 0
-        while (alarmRunning && offset < samples) {
-            val written = track.write(buf, offset, samples - offset)
-            if (written <= 0) break
-            offset += written
-        }
-    }
-
-    private fun writeSilence(track: AudioTrack, durationMs: Int) {
-        if (!alarmRunning || durationMs <= 0) return
-        val samples = (SAMPLE_RATE * durationMs / 1000)
-        val buf = ShortArray(samples) // zeros
-        var offset = 0
-        while (alarmRunning && offset < samples) {
-            val written = track.write(buf, offset, samples - offset)
-            if (written <= 0) break
-            offset += written
-        }
-    }
-
-    private fun writeSos(track: AudioTrack, freqHz: Double) {
-        fun dit() {
-            writeTone(track, freqHz, MORSE_DIT_MS)
-            writeSilence(track, MORSE_ELEMENT_GAP_MS)
-        }
-        fun dah() {
-            writeTone(track, freqHz, MORSE_DAH_MS)
-            writeSilence(track, MORSE_ELEMENT_GAP_MS)
-        }
-        // S ···
-        dit()
-        dit()
-        dit()
-        writeSilence(track, MORSE_LETTER_GAP_MS)
-        // O ———
-        dah()
-        dah()
-        dah()
-        writeSilence(track, MORSE_LETTER_GAP_MS)
-        // S ···
-        dit()
-        dit()
-        dit()
-    }
-
-    /**
-     * Sirène américaine type ambulance / SAMU : wail lent (balayage continu) puis
-     * yelp rapide — anxiogène entre les SOS, en plus du vibreur.
-     */
-    private fun writeAmericanSiren(track: AudioTrack) {
-        var phase = 0.0
-        repeat(WAIL_CYCLES) {
-            if (!alarmRunning) return
-            phase = writeFreqSweep(track, FREQ_WAIL_LOW_HZ, FREQ_WAIL_HIGH_HZ, WAIL_HALF_MS, phase)
-            phase = writeFreqSweep(track, FREQ_WAIL_HIGH_HZ, FREQ_WAIL_LOW_HZ, WAIL_HALF_MS, phase)
-        }
-        repeat(YELP_CYCLES) {
-            if (!alarmRunning) return
-            phase = writeFreqSweep(track, FREQ_WAIL_LOW_HZ, FREQ_WAIL_HIGH_HZ, YELP_HALF_MS, phase)
-            phase = writeFreqSweep(track, FREQ_WAIL_HIGH_HZ, FREQ_WAIL_LOW_HZ, YELP_HALF_MS, phase)
-        }
-    }
-
-    /**
-     * Balayage de fréquence continu (square) — [phaseRadians] évite les clics entre
-     * segments. Retourne la phase à la fin du segment.
-     */
-    private fun writeFreqSweep(
-        track: AudioTrack,
-        freqStartHz: Double,
-        freqEndHz: Double,
-        durationMs: Int,
-        phaseRadians: Double,
-    ): Double {
-        if (!alarmRunning || durationMs <= 0) return phaseRadians
-        val samples = SAMPLE_RATE * durationMs / 1000
-        val amp = (Short.MAX_VALUE * AMPLITUDE).toInt()
-        val buf = ShortArray(SWEEP_CHUNK_SAMPLES)
-        var phase = phaseRadians
-        var done = 0
-        while (alarmRunning && done < samples) {
-            val n = minOf(SWEEP_CHUNK_SAMPLES, samples - done)
-            for (i in 0 until n) {
-                val t = (done + i).toDouble() / samples
-                val freq = freqStartHz + (freqEndHz - freqStartHz) * t
-                phase += 2.0 * Math.PI * freq / SAMPLE_RATE
-                if (phase > 2.0 * Math.PI) phase -= 2.0 * Math.PI
-                val wave = if (sin(phase) >= 0) 1.0 else -1.0
-                buf[i] = (amp * wave).toInt().toShort()
-            }
-            var offset = 0
-            while (alarmRunning && offset < n) {
-                val written = track.write(buf, offset, n - offset)
-                if (written <= 0) return phase
-                offset += written
-            }
-            done += n
-        }
-        return phase
-    }
-
     private fun startVibration() {
         val vibrator = vibrator()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -437,7 +293,7 @@ class PagerAlertAlarmService : Service() {
         wakeLock =
             pm.newWakeLock(flags, "GerMaCrise:PagerAlertAlarm").apply {
                 setReferenceCounted(false)
-                acquire(30 * 60 * 1000L)
+                acquire(WAKE_LOCK_TIMEOUT_MS)
             }
     }
 
@@ -490,6 +346,11 @@ class PagerAlertAlarmService : Service() {
     private fun ensureChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = getSystemService(NotificationManager::class.java) ?: return
+        val alarmAttrs =
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
         val channel =
             NotificationChannel(
                     CHANNEL_ID,
@@ -502,8 +363,8 @@ class PagerAlertAlarmService : Service() {
                     enableVibration(true)
                     setBypassDnd(true)
                     lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-                    // Morse is played by the service ToneGenerator — mute channel sound.
-                    setSound(null, null)
+                    // Ceinture + bretelles avec le MediaPlayer du service (OEM / Crosscall).
+                    setSound(PagerAlertAlarmAudio.alertSoundUri(this@PagerAlertAlarmService), alarmAttrs)
                 }
         nm.createNotificationChannel(channel)
     }
@@ -539,8 +400,8 @@ class PagerAlertAlarmService : Service() {
     companion object {
         const val ACTION_START = "org.meshtastic.app.pager.START"
         const val ACTION_STOP = "org.meshtastic.app.pager.STOP"
-        /** New id: mute channel sound (Morse via ToneGenerator); previous channels kept looping raw. */
-        const val CHANNEL_ID = "gaulix_fr_alerte_v3"
+        /** v5: sonnerie FR-Alerte (meshtastic_alert) sur canal + MediaPlayer service. */
+        const val CHANNEL_ID = "gaulix_fr_alerte_v5"
         const val NOTIFICATION_ID = 0x50414745 // 'PAGE'
 
         const val EXTRA_WIRE = "wire"
@@ -553,36 +414,18 @@ class PagerAlertAlarmService : Service() {
         const val EXTRA_CONTACT = "contact"
 
         private const val NO_ALERT_ID = -1
-
-        /** 22.05 kHz — enough for piercing 3 kHz square, lighter CPU. */
-        private const val SAMPLE_RATE = 22_050
-        /** Near-full scale — anxiogène / réveil profond. */
-        private const val AMPLITUDE = 0.95
-
-        /** Morse piercing (bipper Gaulix). */
-        private const val FREQ_PIERCING_HZ = 3000.0
-
-        /**
-         * Sirène US ambulance / SAMU — bande audible forte (pas le 3 kHz Morse) pour
-         * bien se distinguer du SOS tout en restant anxiogène.
-         */
-        private const val FREQ_WAIL_LOW_HZ = 700.0
-        private const val FREQ_WAIL_HIGH_HZ = 1600.0
-
-        /** Morse rapide (unité ~90 ms) — urgent, pas « détendu ». */
+        private const val WAKE_LOCK_TIMEOUT_MS = 30 * 60 * 1000L
         private const val MORSE_UNIT_MS = 90
         private const val MORSE_DIT_MS = MORSE_UNIT_MS
         private const val MORSE_DAH_MS = MORSE_UNIT_MS * 3
         private const val MORSE_ELEMENT_GAP_MS = MORSE_UNIT_MS
         private const val MORSE_LETTER_GAP_MS = MORSE_UNIT_MS * 2
         private const val MORSE_WORD_GAP_MS = MORSE_UNIT_MS * 3
-
-        /** Wail lent (~3,2 s aller-retour) puis yelp rapide (~0,5 s). */
-        private const val WAIL_HALF_MS = 1600
-        private const val WAIL_CYCLES = 2
-        private const val YELP_HALF_MS = 250
-        private const val YELP_CYCLES = 6
-        private const val SWEEP_CHUNK_SAMPLES = 2048
+        private const val VIB_BURST_ON_MS = 200L
+        private const val VIB_BURST_OFF_MS = 60L
+        private const val VIB_BURST_END_ON_MS = 400L
+        private const val VIB_BURST_END_OFF_MS = 80L
+        private const val VIB_MAX_AMPLITUDE = 255
 
         /**
          * Vibration forte : SOS puis rafale continue. timings = [delay, on, off, …],
@@ -613,18 +456,18 @@ class PagerAlertAlarmService : Service() {
                 MORSE_DIT_MS.toLong(),
                 MORSE_WORD_GAP_MS.toLong(),
                 // Rafale « panique » (sirène tactile, en parallèle du wail audio)
-                200,
-                60,
-                200,
-                60,
-                200,
-                60,
-                400,
-                80,
+                VIB_BURST_ON_MS,
+                VIB_BURST_OFF_MS,
+                VIB_BURST_ON_MS,
+                VIB_BURST_OFF_MS,
+                VIB_BURST_ON_MS,
+                VIB_BURST_OFF_MS,
+                VIB_BURST_END_ON_MS,
+                VIB_BURST_END_OFF_MS,
             )
 
         private val SOS_VIBRATION_AMPLITUDES: IntArray =
-            IntArray(SOS_VIBRATION_TIMINGS.size) { idx -> if (idx % 2 == 1) 255 else 0 }
+            IntArray(SOS_VIBRATION_TIMINGS.size) { idx -> if (idx % 2 == 1) VIB_MAX_AMPLITUDE else 0 }
 
         fun start(context: Context, event: IncomingPagerAlertEvent) {
             val intent =

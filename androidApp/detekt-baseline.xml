@@ -2,6 +2,37 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
+    <ID>FunctionSignature:AndroidIncomingPagerAlertAlarmer.kt:AndroidIncomingPagerAlertAlarmer.Companion$fun isAppInForeground: Boolean</ID>
+    <ID>FunctionSignature:IncomingPagerAlertOverlay.kt:@Composable private fun IncomingPagerAlertDialog</ID>
+    <ID>FunctionSignature:PagerAlertAckHelper.kt:internal suspend fun sendIncomingPagerAck: Boolean</ID>
+    <ID>FunctionSignature:PagerAlertAlarmAudio.kt:PagerAlertAlarmAudio$fun startMediaPlayer: MediaPlayer?</ID>
+    <ID>FunctionSignature:PagerAlertAlarmService.kt:PagerAlertAlarmService$private fun vibrator: Vibrator</ID>
+    <ID>FunctionSignature:PagerAlertAlarmService.kt:PagerAlertAlarmService.Companion$fun eventExtras: android.os.Bundle</ID>
+    <ID>LongMethod:IncomingPagerAlertOverlay.kt:@Composable private fun IncomingPagerAlertDialog</ID>
+    <ID>LongMethod:Main.kt:@Composable fun MainScreen</ID>
+    <ID>LongMethod:PagerAlertAlarmActivity.kt:PagerAlertAlarmActivity$private fun buildAlertUi: ViewGroup</ID>
+    <ID>LoopWithTooManyJumpStatements:PagerAlertAlarmAudio.kt:PagerAlertAlarmAudio$while</ID>
+    <ID>MagicNumber:PagerAlertAlarmActivity.kt:PagerAlertAlarmActivity$16</ID>
+    <ID>MagicNumber:PagerAlertAlarmActivity.kt:PagerAlertAlarmActivity$16f</ID>
+    <ID>MagicNumber:PagerAlertAlarmActivity.kt:PagerAlertAlarmActivity$18f</ID>
+    <ID>MagicNumber:PagerAlertAlarmActivity.kt:PagerAlertAlarmActivity$20f</ID>
+    <ID>MagicNumber:PagerAlertAlarmActivity.kt:PagerAlertAlarmActivity$24</ID>
+    <ID>MagicNumber:PagerAlertAlarmActivity.kt:PagerAlertAlarmActivity$28</ID>
+    <ID>MagicNumber:PagerAlertAlarmActivity.kt:PagerAlertAlarmActivity$28f</ID>
+    <ID>MagicNumber:PagerAlertAlarmActivity.kt:PagerAlertAlarmActivity$36f</ID>
+    <ID>MagicNumber:PagerAlertAlarmActivity.kt:PagerAlertAlarmActivity$40</ID>
+    <ID>MagicNumber:PagerAlertAlarmActivity.kt:PagerAlertAlarmActivity$42f</ID>
+    <ID>MagicNumber:PagerAlertAlarmActivity.kt:PagerAlertAlarmActivity$48</ID>
+    <ID>MagicNumber:PagerAlertAlarmActivity.kt:PagerAlertAlarmActivity$64</ID>
+    <ID>MagicNumber:PagerAlertAlarmActivity.kt:PagerAlertAlarmActivity$8</ID>
+    <ID>MagicNumber:PagerAlertAlarmReceiver.kt:PagerAlertAlarmReceiver$60_000L</ID>
     <ID>ModifierMissing:Main.kt:@Composable fun MainScreen</ID>
+    <ID>ParameterNaming:IncomingPagerAlertOverlay.kt:onAcked: () -> Unit</ID>
+    <ID>ReturnCount:PagerAlertAlarmService.kt:PagerAlertAlarmService$override fun onStartCommand: Int</ID>
+    <ID>ReturnCount:PagerAlertAlarmService.kt:PagerAlertAlarmService.Companion$fun parseEvent: IncomingPagerAlertEvent?</ID>
+    <ID>TooGenericExceptionCaught:AndroidIncomingPagerAlertAlarmer.kt:AndroidIncomingPagerAlertAlarmer$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:PagerAlertAckHelper.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:PagerAlertAlarmReceiver.kt:PagerAlertAlarmReceiver$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:PagerAlertAlarmScheduler.kt:PagerAlertAlarmScheduler$e: Exception</ID>
   </CurrentIssues>
 </SmellBaseline>
